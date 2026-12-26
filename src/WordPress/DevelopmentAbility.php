@@ -13,6 +13,8 @@ final class DevelopmentAbility
 
     public const IMPORT = 'taxmod-development/import';
 
+    public const RELEASE = 'taxmod-development/release';
+
     public function register(): void
     {
         if (! function_exists('wp_register_ability')) {
@@ -62,6 +64,7 @@ final class DevelopmentAbility
         ]);
 
         $this->registerImport();
+        $this->registerRelease();
     }
 
     /** B7, registered from {@see register()}: the takeover of the old posts' contents, report first. */
@@ -75,6 +78,36 @@ final class DevelopmentAbility
             'execute_callback'    => static fn (mixed $input = null): array|\WP_Error => self::guard(static fn (): array => (new ImportService(Plugin::structure()))->run((int) (is_array($input) ? ($input['project'] ?? 0) : 0), ! is_array($input) || ($input['dry_run'] ?? true) !== false)),
             'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),
             'meta'                => ['public' => true, 'annotations' => ['readonly' => false, 'destructive' => false, 'idempotent' => false]],
+        ]);
+    }
+
+    /** Stefan 26.12.2026: release revisions, and the one-time transition of every revision in use. */
+    private function registerRelease(): void
+    {
+        wp_register_ability(self::RELEASE, [
+            'label'               => __('Release revisions', 'taxmod-development'),
+            'description'         => 'Sets «Freigegeben» (and its date) at revisions, so new orders and purchases may take them. `revisions` names them; `transition` true takes every revision something already points at (orders, bought boards, purchases) — the one-time step before the release filter counts. dry_run (default true) lists them with label and whether already released. dry_run=false writes one act (Stefan\'s card), and with `transition` turns the switch on; way back: `switch_off` true, then undo that act.',
+            'category'            => 'taxmod',
+            'input_schema'        => ['type' => 'object', 'properties' => [
+                'revisions'  => ['type' => 'array', 'items' => ['type' => 'integer', 'minimum' => 1]],
+                'transition' => ['type' => 'boolean', 'default' => false],
+                'switch_off' => ['type' => 'boolean', 'default' => false],
+                'dry_run'    => ['type' => 'boolean', 'default' => true],
+            ], 'additionalProperties' => false],
+            'execute_callback'    => static fn (mixed $input = null): array|\WP_Error => self::guard(static function () use ($input): array {
+                $input   = is_array($input) ? $input : [];
+                $service = new ReleaseService(Plugin::structure());
+
+                if (($input['switch_off'] ?? false) === true) {
+                    $service->switchOff();
+
+                    return ['revisions' => [], 'act' => 0, 'switch' => false];
+                }
+
+                return $service->release(array_map('intval', (array) ($input['revisions'] ?? [])), ($input['transition'] ?? false) === true, ($input['dry_run'] ?? true) !== false);
+            }),
+            'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),
+            'meta'                => ['public' => true, 'annotations' => ['readonly' => false, 'destructive' => false, 'idempotent' => true]],
         ]);
     }
 

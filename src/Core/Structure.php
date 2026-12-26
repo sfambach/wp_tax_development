@@ -15,7 +15,7 @@ final class Structure
      * the other modules; the module's own carry the prefix `dev_`.
      */
     public const NODES = [
-        'project', 'board_revision', 'material', 'hardware',
+        'project', 'board', 'board_revision', 'material', 'hardware',
         'dev_project_type', 'dev_workflow_step', 'dev_building_block', 'dev_section', 'dev_section_text', 'dev_test_step', 'dev_medium',
     ];
 
