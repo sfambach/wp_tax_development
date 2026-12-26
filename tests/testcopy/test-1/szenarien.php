@@ -348,8 +348,8 @@ $scenario('S10', 'Rückweg: Entwürfe in den Papierkorb, Freigabe-Schalter aus, 
                 return;
             }
 
-            preg_match_all('/\b(\d{5,})\b/', $e->getMessage(), $m);
-            $later = array_values(array_filter(array_map('intval', $m[1]), static fn (int $n): bool => $n > $act));
+            // «… was changed since by change N. Take that back first.» – N is the later act; any other number is not.
+            $later = preg_match('/changed since by (?:change |act )?(\d+)/', $e->getMessage(), $m) ? [(int) $m[1]] : [];
 
             if ($depth < 20 && $later !== []) {
                 $undo($later[0], $depth + 1);
