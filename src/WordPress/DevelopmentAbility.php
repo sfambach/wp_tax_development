@@ -54,7 +54,7 @@ final class DevelopmentAbility
                 $input   = is_array($input) ? $input : [];
                 $project = (int) ($input['project'] ?? 0);
                 $s       = Plugin::structure();
-                $result  = (new PostGenerator($s, new ProjectService($s, new SettingTopicSource($s))))->generate($project, ProjectActions::title($s, $project), ProjectActions::markup($s, $project), ($input['dry_run'] ?? true) !== false);
+                $result  = (new PostGenerator($s, new ProjectService($s, new SettingTopicSource($s))))->generate($project, ProjectActions::title($s, $project), ProjectActions::data($s, $project), ($input['dry_run'] ?? true) !== false);
 
                 return ['post' => $result['post'], 'dry_run' => $result['dry_run'], 'missing' => $result['missing'], 'title' => ProjectActions::title($s, $project), 'bytes' => strlen($result['content']),
                     'links' => $result['post'] > 0 ? ['preview' => add_query_arg(['p' => $result['post'], 'preview' => 'true'], home_url('/')), 'edit' => admin_url('post.php?post=' . $result['post'] . '&action=edit')] : []];

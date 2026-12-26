@@ -20,7 +20,7 @@ final class Structure
     ];
 
     public const FIELDS = [
-        'label', 'description', 'images', 'project_boards', 'dev_medium_address', 'dev_medium_caption',
+        'label', 'description', 'images', 'project_boards', 'board_revisions', 'dev_medium_address', 'dev_medium_caption',
         'dev_project_type_of', 'dev_project_device', 'dev_project_parts', 'dev_project_motivation', 'dev_project_texts', 'dev_project_predecessor', 'dev_project_preview', 'dev_project_posts',
         'dev_type_name', 'dev_type_title_prefix', 'dev_type_intro', 'dev_type_outline', 'dev_type_steps', 'dev_type_conclusion',
         'dev_step_name', 'dev_step_required', 'dev_step_rule', 'dev_step_position',
@@ -45,10 +45,31 @@ final class Structure
         'dev_form_related' => 'related',
     ];
 
+    /** The choices of «Datenquelle» of a building block: where a data section's block takes its record from. */
+    public const SOURCES = [
+        'dev_source_hand'          => 'hand',
+        'dev_source_project'       => 'project',
+        'dev_source_revision'      => 'revision',
+        'dev_source_device'        => 'device',
+        'dev_source_manufacturing' => 'manufacturing',
+    ];
+
     /** @return array<string, list<string>> group → role names, as `taxmod_roles` wants them */
     public static function declared(): array
     {
-        return ['nodes' => self::NODES, 'fields' => self::FIELDS, 'values' => array_keys(self::FORMS)];
+        return ['nodes' => self::NODES, 'fields' => self::FIELDS, 'values' => [...array_keys(self::FORMS), ...array_keys(self::SOURCES)]];
+    }
+
+    /** Where a chosen «Datenquelle» takes the data from; none chosen is the project. */
+    public function sourceOf(?int $value): string
+    {
+        foreach (self::SOURCES as $role => $source) {
+            if ($value !== null && $this->id($role) === $value) {
+                return $source;
+            }
+        }
+
+        return 'project';
     }
 
     /** The renderer's form of a chosen «Art»; a choice the module does not know is free text. */
@@ -90,7 +111,7 @@ final class Structure
     /** @return list<string> the roles the model does not name yet */
     public function missing(): array
     {
-        return array_values(array_filter([...self::NODES, ...self::FIELDS, ...array_keys(self::FORMS)], fn (string $role): bool => ! isset($this->ids[$role])));
+        return array_values(array_filter([...self::NODES, ...self::FIELDS, ...array_keys(self::FORMS), ...array_keys(self::SOURCES)], fn (string $role): bool => ! isset($this->ids[$role])));
     }
 
     public function isComplete(): bool

@@ -26,7 +26,7 @@ final class ProjectActions
     {
         $project = self::project(ProjectsPage::GENERATE);
         $s       = Plugin::structure();
-        $result  = self::generator($s)->generate($project, self::title($s, $project), self::markup($s, $project), false);
+        $result  = self::generator($s)->generate($project, self::title($s, $project), self::data($s, $project), false);
 
         if ($result['post'] === 0) {
             throw new \RuntimeException(sprintf(/* translators: %s: section headings */ __('Required sections are empty: %s', 'taxmod-development'), implode(', ', $result['missing'])));
@@ -52,6 +52,14 @@ final class ProjectActions
         return add_query_arg(['post' => $post, 'action' => 'edit'], admin_url('post.php'));
     }
 
+    /** The post's markup with every data block after its source. */
+    public static function content(Structure $s, int $project): string
+    {
+        $data = self::data($s, $project);
+
+        return (new ProjectService($s, new SettingTopicSource($s)))->markup($project, $data['markup'], $data['revisions'], $data['key']);
+    }
+
     public static function successor(): string
     {
         $project = self::project(ProjectsPage::SUCCESSOR);
@@ -67,7 +75,7 @@ final class ProjectActions
         $project = self::project(ProjectsPage::SHOW);
         $s       = Plugin::structure();
 
-        \TaxmodDevelopment\WordPress\Front\PreviewDocument::send(self::title($s, $project), (new ProjectService($s, new SettingTopicSource($s)))->markup($project, self::markup($s, $project)));
+        \TaxmodDevelopment\WordPress\Front\PreviewDocument::send(self::title($s, $project), self::content($s, $project));
     }
 
     private static function project(string $action): int
@@ -106,18 +114,74 @@ final class ProjectActions
     }
 
     /**
-     * The blocks the boundary owns, per data section: the project's record, live (§7: data are never copied).
+     * The blocks the boundary owns, per data section, after its building block's «Datenquelle» (§7: data are never copied):
+     * the project, its device, or its revisions — the newest released one open, the older ones folded.
      *
-     * @return array<string, string>
+     * @return array{markup: array<string, string>, revisions: list<\TaxmodDevelopment\Core\Template\Revision>, key: string}
      */
+    public static function data(Structure $s, int $project): array
+    {
+        $door     = ModelDoor::shared();
+        $sections = array_values(array_filter((new ProjectService($s, new SettingTopicSource($s)))->outline($project)->sections, static fn ($x): bool => $x->form === 'data'));
+        $blocks   = array_values(array_filter(array_map(static fn ($x): int => str_starts_with($x->key, 'b') ? (int) substr($x->key, 1) : 0, $sections)));
+        $source   = (int) $s->id('dev_block_source');
+        $sources  = $blocks === [] ? [] : $door->firstValuesOf($blocks, [$source]);
+        $row      = $door->valuesOf([$project])[$project] ?? [];
+        $device   = (int) ($row[(int) $s->id('dev_project_device')][0] ?? 0);
+        $record   = static fn (int $id): string => '<!-- wp:taxmod/record {"record":' . $id . '} /-->';
+        $out      = ['markup' => [], 'revisions' => [], 'key' => ''];
+
+        foreach ($sections as $section) {
+            $block = str_starts_with($section->key, 'b') ? (int) substr($section->key, 1) : 0;
+            $kind  = $s->sourceOf(($v = (int) ($sources[$block][$source] ?? 0)) > 0 ? $v : null);
+
+            if ($kind === 'revision' && $out['key'] === '') {
+                $out['key']       = $section->key;
+                $out['revisions'] = self::revisions($s, $project, $out['markup'], $record);
+            } elseif ($kind === 'device' && $device > 0) {
+                $out['markup'][$section->key] = $record($device);
+            } else {
+                $out['markup'][$section->key] = $record($project);
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, string> section key → block markup (the older form, for the editor sidebar) */
     public static function markup(Structure $s, int $project): array
     {
-        $out = [];
+        $data = self::data($s, $project);
 
-        foreach ((new ProjectService($s, new SettingTopicSource($s)))->outline($project)->sections as $section) {
-            if ($section->form === 'data') {
-                $out[$section->key] = '<!-- wp:taxmod/record {"record":' . $project . '} /-->';
-            }
+        return $data['markup'];
+    }
+
+    /**
+     * The project's revisions, newest first, each with its record block under `revision:<id>`.
+     *
+     * @param array<string, string> $markup
+     * @return list<\TaxmodDevelopment\Core\Template\Revision>
+     */
+    private static function revisions(Structure $s, int $project, array &$markup, callable $record): array
+    {
+        $door   = ModelDoor::shared();
+        $boards = array_map('intval', ($door->valuesOf([$project])[$project] ?? [])[(int) $s->id('project_boards')] ?? []);
+        $revs   = [];
+
+        foreach ($boards === [] ? [] : $door->valuesOf($boards) as $values) {
+            array_push($revs, ...array_map('intval', $values[(int) $s->id('board_revisions')] ?? []));
+        }
+
+        $revs   = array_reverse($revs);
+        $flag   = (int) $s->id('dev_revision_released');
+        $label  = (int) $s->id('label');
+        $values = $revs === [] ? [] : $door->valuesOf($revs);
+        $names  = $revs === [] ? [] : $door->firstValuesOf($revs, [$label]);
+        $out    = [];
+
+        foreach ($revs as $rev) {
+            $markup['revision:' . $rev] = $record($rev);
+            $out[] = new \TaxmodDevelopment\Core\Template\Revision($rev, (string) ($names[$rev][$label] ?? '#' . $rev), in_array((string) ($values[$rev][$flag][0] ?? ''), ['1', 'true'], true));
         }
 
         return $out;

@@ -12,7 +12,7 @@ final class StructureTest extends TestCase
         $structure = Structure::fromArray([]);
 
         self::assertFalse($structure->isComplete());
-        self::assertCount(count(Structure::NODES) + count(Structure::FIELDS) + count(Structure::FORMS), $structure->missing());
+        self::assertCount(count(Structure::NODES) + count(Structure::FIELDS) + count(Structure::FORMS) + count(Structure::SOURCES), $structure->missing());
     }
 
     public function testKeepsOnlyPositiveIds(): void
@@ -28,7 +28,7 @@ final class StructureTest extends TestCase
 
     public function testCompleteWhenEveryRoleIsNamed(): void
     {
-        $roles = array_fill_keys([...Structure::NODES, ...Structure::FIELDS, ...array_keys(Structure::FORMS)], 1);
+        $roles = array_fill_keys([...Structure::NODES, ...Structure::FIELDS, ...array_keys(Structure::FORMS), ...array_keys(Structure::SOURCES)], 1);
 
         self::assertTrue(Structure::fromArray($roles)->isComplete());
     }

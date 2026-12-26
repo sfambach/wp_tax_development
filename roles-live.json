@@ -23,7 +23,8 @@
         "label": 149000103839,
         "dev_check_instruction": 149000110445,
         "dev_check_firmware": 149000110446,
-        "project_boards": 149000107283
+        "project_boards": 149000107283,
+        "board_revisions": 149000107282
     },
     "values": {
         "dev_form_text": 149000108487,

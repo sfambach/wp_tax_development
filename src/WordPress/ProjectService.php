@@ -54,13 +54,14 @@ final class ProjectService
     /**
      * The post's block markup, built in memory — for the preview without a post and for «Beitrag erzeugen».
      *
-     * @param array<string, string> $markup section key → block markup the boundary owns (data blocks, sources, logbook)
+     * @param array<string, string>                                $markup    section key → block markup the boundary owns
+     * @param list<\TaxmodDevelopment\Core\Template\Revision> $revisions newest first, for the section `$revisionsKey`
      */
-    public function markup(int $project, array $markup = []): string
+    public function markup(int $project, array $markup = [], array $revisions = [], string $revisionsKey = ''): string
     {
         $texts = array_map(static fn (array $t): string => $t['text'], $this->texts($project));
 
-        return (new Renderer())->render($this->outline($project), $texts, $markup);
+        return (new Renderer())->render($this->outline($project), $texts, $markup, $revisions, $revisionsKey);
     }
 
     /**

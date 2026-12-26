@@ -34,7 +34,7 @@ if (! class_exists(Hooks::class)) {
 }
 
 $declared = array_filter((array) apply_filters('taxmod_roles', []), static fn ($r): bool => is_array($r) && ($r['module'] ?? '') === 'development');
-$pruefe(count($declared) === count(Structure::NODES) + count(Structure::FIELDS) + count(Structure::FORMS), 'every role of the module is declared to the modeller');
+$pruefe(count($declared) === count(Structure::NODES) + count(Structure::FIELDS) + count(Structure::FORMS) + count(Structure::SOURCES), 'every role of the module is declared to the modeller');
 
 $switch = get_option(Hooks::RELEASE_ACTIVE_OPTION, null);
 delete_option(Hooks::RELEASE_ACTIVE_OPTION);

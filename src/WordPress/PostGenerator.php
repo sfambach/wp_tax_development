@@ -22,13 +22,13 @@ final class PostGenerator
     }
 
     /**
-     * @param array<string, string> $markup section key → block markup of the blocks the boundary owns
+     * @param array{markup: array<string, string>, revisions: list<\TaxmodDevelopment\Core\Template\Revision>, key: string} $data the blocks the boundary owns
      * @return array{post: int, missing: list<string>, dry_run: bool, content: string}
      */
-    public function generate(int $project, string $title, array $markup = [], bool $dryRun = true): array
+    public function generate(int $project, string $title, array $data = ['markup' => [], 'revisions' => [], 'key' => ''], bool $dryRun = true): array
     {
         $missing = $this->projects->missing($project);
-        $content = $this->projects->markup($project, $markup);
+        $content = $this->projects->markup($project, $data['markup'], $data['revisions'], $data['key']);
 
         if ($dryRun || $missing !== []) {
             return ['post' => 0, 'missing' => $missing, 'dry_run' => true, 'content' => $content];
