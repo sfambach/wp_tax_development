@@ -15,8 +15,7 @@ Only on a test copy of the site, never live. Nothing is printed, no mail is sent
 2. `wp eval-file wp-content/plugins/wp_tax_development/tests/testcopy/test-1/setup.php` – dry run of act B1 only.
 3. `wp eval-file wp-content/plugins/wp_tax_development/tests/testcopy/test-1/setup.php apply` – act B1, roles from its refs, data job «Gliederung».
 4. `wp eval-file wp-content/plugins/wp_tax_development/tests/testcopy/test-1/szenarien.php` – scenarios; writes szenarien.md / .json.
-5. Without the module (scenario 8): deactivate wp_tax_development, run `wp_tax_manufacturing/scripts/dev/seed-manufacturing.php` (fixture), then run
-   `wp_tax_manufacturing/scripts/dev/released-revisions-check.php` and `wp_tax_stock/scripts/dev/test-steps-filter-check.php`; both must pass.
+5. Without the module (scenario 8): deactivate wp_tax_development, then run `wp_tax_stock/scripts/dev/test-steps-filter-check.php`; it must pass. (`released-revisions-check.php` needs the seeded fixture site of CI and does not run on a copy of the live data; CI covers it.)
 6. Restore the database snapshot.
 
 Results to hand back: szenarien.md, szenarien.json, setup-result.json, roles-after-b1.json, datenjob-gliederung.json and PHP log lines mentioning wp_tax_development.

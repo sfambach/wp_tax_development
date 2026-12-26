@@ -3,6 +3,13 @@
  "changes": [
   {
    "op": "create_node",
+   "parent": "149000110507",
+   "name": "Themen",
+   "ref": "th",
+   "class": "Category"
+  },
+  {
+   "op": "create_node",
    "parent": "1175",
    "name": "Motivation",
    "ref": "de_mot"
@@ -353,13 +360,6 @@
    "parent": "404",
    "name": "Abschnittstexte",
    "ref": "at"
-  },
-  {
-   "op": "create_node",
-   "parent": "149000110507",
-   "name": "Themen",
-   "ref": "th",
-   "class": "Category"
   },
   {
    "op": "add_field",

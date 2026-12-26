@@ -116,6 +116,11 @@ $fill = static function (int $p, array $headings) use ($apply, $f, $service, $s)
     }
 };
 
+if (! $s->isComplete()) {
+    echo "ABBRUCH: Struktur unvollständig, erst setup.php apply. Fehlt: " . implode(', ', $s->missing()) . "\n";
+    exit(1);
+}
+
 echo "Struktur: " . ($s->isComplete() ? 'vollständig' : 'FEHLT ' . implode(', ', $s->missing())) . " · Thema lesbar: " . (ThemeTopicSource::available() ? 'ja' : 'nein') . "\n";
 
 // 11 · Transition «Freigegeben» (first: it needs the untouched copy)
