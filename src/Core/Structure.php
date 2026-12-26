@@ -27,6 +27,7 @@ final class Structure
         'dev_block_name', 'dev_block_purpose', 'dev_block_form', 'dev_block_default', 'dev_block_help', 'dev_block_source',
         'dev_section_heading', 'dev_section_level', 'dev_section_form', 'dev_section_help', 'dev_section_preset', 'dev_section_block', 'dev_section_required', 'dev_section_hidden', 'dev_section_position',
         'dev_text_block', 'dev_text_text', 'dev_text_images', 'dev_text_checksum', 'dev_text_position',
+        'dev_check_instruction', 'dev_check_firmware',
         'dev_topic_sections', 'dev_topic_test_steps', 'dev_topic_required_values', 'dev_topic_title_prefix',
         'dev_revision_released', 'dev_revision_released_at',
     ];

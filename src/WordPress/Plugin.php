@@ -38,6 +38,7 @@ final class Plugin
         add_filter('taxmod_logistics_pages', [self::class, 'pages']);
         Hooks::boot();
         EditorSidebar::boot();
+        TopicTestSteps::boot();
         add_action('wp_abilities_api_init', static fn () => (new DevelopmentAbility())->register());
 
         if (is_admin() && str_ends_with((string) ($_SERVER['SCRIPT_NAME'] ?? ''), 'admin-post.php')) {
