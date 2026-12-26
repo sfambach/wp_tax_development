@@ -343,8 +343,11 @@ $scenario('S10', 'Rückweg: Entwürfe in den Papierkorb, Freigabe-Schalter aus, 
             $ability('taxmod/apply', ['changes' => [['op' => 'undo_act', 'act' => $act]]]);
             $undone++;
         } catch (RuntimeException $e) {
-            if ($depth < 20 && preg_match('/changed since by (\d+)/', $e->getMessage(), $m)) {
-                $undo((int) $m[1], $depth + 1);
+            preg_match_all('/\b(\d{5,})\b/', $e->getMessage(), $m);
+            $later = array_values(array_filter(array_map('intval', $m[1]), static fn (int $n): bool => $n > $act));
+
+            if ($depth < 20 && $later !== []) {
+                $undo($later[0], $depth + 1);
                 $undo($act, $depth + 1);
 
                 return;
