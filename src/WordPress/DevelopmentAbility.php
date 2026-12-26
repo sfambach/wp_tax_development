@@ -11,6 +11,8 @@ final class DevelopmentAbility
 
     public const GENERATE = 'taxmod-development/generate';
 
+    public const IMPORT = 'taxmod-development/import';
+
     public function register(): void
     {
         if (! function_exists('wp_register_ability')) {
@@ -55,6 +57,22 @@ final class DevelopmentAbility
                 return ['post' => $result['post'], 'dry_run' => $result['dry_run'], 'missing' => $result['missing'], 'title' => ProjectActions::title($s, $project), 'bytes' => strlen($result['content']),
                     'links' => $result['post'] > 0 ? ['preview' => add_query_arg(['p' => $result['post'], 'preview' => 'true'], home_url('/')), 'edit' => admin_url('post.php?post=' . $result['post'] . '&action=edit')] : []];
             }),
+            'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),
+            'meta'                => ['public' => true, 'annotations' => ['readonly' => false, 'destructive' => false, 'idempotent' => false]],
+        ]);
+
+        $this->registerImport();
+    }
+
+    /** B7, registered from {@see register()}: the takeover of the old posts' contents, report first. */
+    private function registerImport(): void
+    {
+        wp_register_ability(self::IMPORT, [
+            'label'               => __('Take over old post contents', 'taxmod-development'),
+            'description'         => 'B7 (Stefan 2026-12-26: old posts are not regenerated, but nothing may be lost). Splits each post of the project\'s field «Beiträge» at its H2 headings and maps each part to a building block by name or synonym; what fits none goes to «Sonstiges (übernommen)». dry_run (default true) answers the report per post (heading, block, characters, pictures) and the building blocks that are missing. dry_run=false writes the parts as section texts of the project in one act (only with Stefan\'s card); way back: undo that act. The posts stay unchanged.',
+            'category'            => 'taxmod',
+            'input_schema'        => ['type' => 'object', 'properties' => ['project' => ['type' => 'integer', 'minimum' => 1], 'dry_run' => ['type' => 'boolean', 'default' => true]], 'required' => ['project'], 'additionalProperties' => false],
+            'execute_callback'    => static fn (mixed $input = null): array|\WP_Error => self::guard(static fn (): array => (new ImportService(Plugin::structure()))->run((int) (is_array($input) ? ($input['project'] ?? 0) : 0), ! is_array($input) || ($input['dry_run'] ?? true) !== false)),
             'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),
             'meta'                => ['public' => true, 'annotations' => ['readonly' => false, 'destructive' => false, 'idempotent' => false]],
         ]);
