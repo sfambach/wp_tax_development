@@ -86,7 +86,7 @@ final class Renderer
         $head  = '<thead><tr>' . $cells(array_shift($rows), 'th') . '</tr></thead>';
         $body  = $rows === [] ? '' : '<tbody>' . implode('', array_map(static fn (string $r): string => '<tr>' . $cells($r, 'td') . '</tr>', $rows)) . '</tbody>';
 
-        return "<!-- wp:table -->\n<figure class=\"wp-block-table\"><table>{$head}{$body}</table></figure>\n<!-- /wp:table -->\n";
+        return "<!-- wp:table -->\n<figure class=\"wp-block-table\"><table>{$head}{$body}</table></figure>\n<!-- /wp:table -->\n"; // G24: post content, a core/table block, not page markup
     }
 
     private function listBlock(string $text): string
