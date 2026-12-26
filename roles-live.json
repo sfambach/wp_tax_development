@@ -18,7 +18,8 @@
         "dev_section_help": 149000108479,
         "dev_section_preset": 149000108480,
         "dev_medium_address": 149000107928,
-        "dev_medium_caption": 149000107929
+        "dev_medium_caption": 149000107929,
+        "label": 149000103839
     },
     "values": {
         "dev_form_text": 149000108487,

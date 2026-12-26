@@ -36,6 +36,11 @@ final class Plugin
         add_filter('taxmod_roles', [self::class, 'declareRoles']);
         add_action('admin_init', [self::class, 'shareRoles']);
         add_filter('taxmod_logistics_pages', [self::class, 'pages']);
+        Hooks::boot();
+
+        if (is_admin() && str_ends_with((string) ($_SERVER['SCRIPT_NAME'] ?? ''), 'admin-post.php')) {
+            Admin\ProjectActions::boot();
+        }
     }
 
     /**

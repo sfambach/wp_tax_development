@@ -40,6 +40,7 @@ final class PostGenerator
             throw new \RuntimeException($post->get_error_message());
         }
 
+        update_post_meta((int) $post, Hooks::PROJECT_META, $project);
         $this->remember($project, (int) $post);
 
         return ['post' => (int) $post, 'missing' => [], 'dry_run' => false, 'content' => $content];

@@ -20,7 +20,7 @@ final class Structure
     ];
 
     public const FIELDS = [
-        'description', 'images', 'dev_medium_address', 'dev_medium_caption',
+        'label', 'description', 'images', 'dev_medium_address', 'dev_medium_caption',
         'dev_project_type_of', 'dev_project_device', 'dev_project_parts', 'dev_project_motivation', 'dev_project_texts', 'dev_project_predecessor', 'dev_project_preview', 'dev_project_posts',
         'dev_type_name', 'dev_type_title_prefix', 'dev_type_intro', 'dev_type_outline', 'dev_type_steps', 'dev_type_conclusion',
         'dev_step_name', 'dev_step_required', 'dev_step_rule', 'dev_step_position',
