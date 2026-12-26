@@ -1,0 +1,38 @@
+{
+    "name": "sfambach/wp-tax-development",
+    "description": "Taxmod Development — projects, test plans and the post generated from a project, on top of the Taxonomy Modeller.",
+    "type": "wordpress-plugin",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "TaxmodDevelopment\\Core\\": "src/Core/",
+            "TaxmodDevelopment\\WordPress\\": "src/WordPress/"
+        }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10",
+        "sfambach/wp-taxonomy-modeler": "dev-main"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "TaxmodDevelopment\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/sfambach/wp-taxonomy-modeler",
+            "no-api": true
+        }
+    ]
+}
