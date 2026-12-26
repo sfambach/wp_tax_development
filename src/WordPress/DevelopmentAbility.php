@@ -1,0 +1,71 @@
+<?php declare(strict_types=1);
+
+namespace TaxmodDevelopment\WordPress;
+
+use TaxmodDevelopment\WordPress\Admin\ProjectActions;
+
+/** B8: a project's outline over MCP, and «Beitrag erzeugen» with a dry run first — the same service as the page's buttons. */
+final class DevelopmentAbility
+{
+    public const PROJECT = 'taxmod-development/project';
+
+    public const GENERATE = 'taxmod-development/generate';
+
+    public function register(): void
+    {
+        if (! function_exists('wp_register_ability')) {
+            return;
+        }
+
+        wp_register_ability(self::PROJECT, [
+            'label'               => __('Development project', 'taxmod-development'),
+            'description'         => 'Reads one development project: its outline (base + project type + topic, in order) with form, required and state per section (filled, empty, missing, changed since the post), and the required sections still empty. Read only.',
+            'category'            => 'taxmod',
+            'input_schema'        => ['type' => 'object', 'properties' => ['project' => ['type' => 'integer', 'minimum' => 1]], 'required' => ['project'], 'additionalProperties' => false],
+            'execute_callback'    => static fn (mixed $input = null): array|\WP_Error => self::guard(static function () use ($input): array {
+                $project = (int) (is_array($input) ? ($input['project'] ?? 0) : 0);
+                $s       = Plugin::structure();
+                $service = new ProjectService($s, new SettingTopicSource($s));
+                $texts   = $service->texts($project);
+                $out     = [];
+
+                foreach ($service->outline($project)->sections as $section) {
+                    $text  = trim((string) ($texts[$section->key]['text'] ?? ''));
+                    $out[] = ['key' => $section->key, 'heading' => $section->heading, 'level' => $section->level, 'form' => $section->form, 'required' => $section->required,
+                        'state' => $section->form === 'data' ? 'live' : ($text === '' ? ($section->required ? 'missing' : 'empty') : 'filled')];
+                }
+
+                return ['project' => $project, 'title' => ProjectActions::title($s, $project), 'sections' => $out, 'missing' => $service->missing($project), 'topic_readable' => SettingTopicSource::available()];
+            }),
+            'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),
+            'meta'                => ['public' => true, 'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true]],
+        ]);
+
+        wp_register_ability(self::GENERATE, [
+            'label'               => __('Generate a project\'s post', 'taxmod-development'),
+            'description'         => 'Builds the post of a development project from its outline. dry_run (default true) answers the title, the required sections still empty and the length of the markup, writes nothing. dry_run=false creates the post as a draft and adds it to the project\'s field «Beiträge»; refused while a required section is empty. Way back: trash the draft.',
+            'category'            => 'taxmod',
+            'input_schema'        => ['type' => 'object', 'properties' => ['project' => ['type' => 'integer', 'minimum' => 1], 'dry_run' => ['type' => 'boolean', 'default' => true]], 'required' => ['project'], 'additionalProperties' => false],
+            'execute_callback'    => static fn (mixed $input = null): array|\WP_Error => self::guard(static function () use ($input): array {
+                $input   = is_array($input) ? $input : [];
+                $project = (int) ($input['project'] ?? 0);
+                $s       = Plugin::structure();
+                $result  = (new PostGenerator($s, new ProjectService($s, new SettingTopicSource($s))))->generate($project, ProjectActions::title($s, $project), ProjectActions::markup($s, $project), ($input['dry_run'] ?? true) !== false);
+
+                return ['post' => $result['post'], 'dry_run' => $result['dry_run'], 'missing' => $result['missing'], 'title' => ProjectActions::title($s, $project), 'bytes' => strlen($result['content']),
+                    'links' => $result['post'] > 0 ? ['preview' => add_query_arg(['p' => $result['post'], 'preview' => 'true'], home_url('/')), 'edit' => admin_url('post.php?post=' . $result['post'] . '&action=edit')] : []];
+            }),
+            'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),
+            'meta'                => ['public' => true, 'annotations' => ['readonly' => false, 'destructive' => false, 'idempotent' => false]],
+        ]);
+    }
+
+    private static function guard(callable $work): array|\WP_Error
+    {
+        try {
+            return $work();
+        } catch (\Throwable $e) {
+            return new \WP_Error('taxmod_development_refused', $e->getMessage());
+        }
+    }
+}

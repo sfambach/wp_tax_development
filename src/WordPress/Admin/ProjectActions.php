@@ -84,7 +84,7 @@ final class ProjectActions
     }
 
     /** «<Titel-Präfix der Projektart> <Name>», e.g. «Retro Projekt – RTC8088». */
-    private static function title(Structure $s, int $project): string
+    public static function title(Structure $s, int $project): string
     {
         $typeOf = (int) $s->id('dev_project_type_of');
         $prefix = (int) $s->id('dev_type_title_prefix');
@@ -100,7 +100,7 @@ final class ProjectActions
      *
      * @return array<string, string>
      */
-    private static function markup(Structure $s, int $project): array
+    public static function markup(Structure $s, int $project): array
     {
         $out = [];
 
