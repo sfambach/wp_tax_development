@@ -337,9 +337,25 @@ $scenario('S10', 'Rückweg: Entwürfe in den Papierkorb, Freigabe-Schalter aus, 
     (new ReleaseService($s))->switchOff();
     $undone = 0;
 
-    foreach (array_reverse(array_filter($acts)) as $act) {
-        $ability('taxmod/apply', ['changes' => [['op' => 'undo_act', 'act' => $act]]]);
-        $undone++;
+    // Acts the module writes itself (post links, successor) are not in $acts: a refusal names the later act, which goes first.
+    $undo = static function (int $act, int $depth = 0) use (&$undo, $ability, &$undone): void {
+        try {
+            $ability('taxmod/apply', ['changes' => [['op' => 'undo_act', 'act' => $act]]]);
+            $undone++;
+        } catch (RuntimeException $e) {
+            if ($depth < 20 && preg_match('/changed since by (\d+)/', $e->getMessage(), $m)) {
+                $undo((int) $m[1], $depth + 1);
+                $undo($act, $depth + 1);
+
+                return;
+            }
+
+            throw $e;
+        }
+    };
+
+    foreach (array_reverse(array_values(array_unique(array_filter($acts)))) as $act) {
+        $undo($act);
     }
 
     return count($posts) . ' Beiträge im Papierkorb, ' . $undone . ' Akte zurück';
