@@ -13,4 +13,5 @@ jobs:
   grenzlauf:
     uses: sfambach/wp-taxonomy-modeler/.github/workflows/grenzlauf.yml@main
     with:
-      shards: 4
+      shards: 2
+      plugins: 'wp_tax_stock wp_tax_label wp_tax_log_sales wp_tax_manufacturing'
