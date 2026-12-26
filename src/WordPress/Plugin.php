@@ -10,7 +10,8 @@ final class Plugin
     /** A plain string, read before the modeller is loaded (outage of 26.11.2026). */
     public const MIN_MODELLER = '1.9.0';
 
-    public const STRUCTURE_OPTION = 'taxmod_development_structure';
+    /** Remembers for which release this module's roles went into the modeller's role table (D-1394). */
+    public const ROLES_SHARED = 'taxmod_development_roles_shared';
 
     public const PAGE = 'taxmod-entwicklung';
 
@@ -31,33 +32,62 @@ final class Plugin
         }
 
         DevelopmentRights::boot();
-        add_action('admin_init', [self::class, 'registerSettings']);
-        add_action('rest_api_init', [self::class, 'registerSettings']);
+        // D-1394: the roles this module reads, so the modeller can list the ones this site has not set.
+        add_filter('taxmod_roles', [self::class, 'declareRoles']);
+        add_action('admin_init', [self::class, 'shareRoles']);
         add_filter('taxmod_logistics_pages', [self::class, 'pages']);
     }
 
-    public static function registerSettings(): void
+    /**
+     * @param mixed $declared
+     * @return list<array<string, mixed>>
+     */
+    public static function declareRoles(mixed $declared): array
     {
-        register_setting('taxmod_development', self::STRUCTURE_OPTION, [
-            'type'              => 'object',
-            'show_in_rest'      => ['schema' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']]],
-            'sanitize_callback' => static fn (mixed $value): array => is_array($value) ? array_map('absint', array_filter($value, 'is_numeric')) : [],
-            'default'           => [],
-        ]);
+        $declared = is_array($declared) ? $declared : [];
+
+        foreach (Structure::declared() as $group => $keys) {
+            foreach ($keys as $key) {
+                $declared[] = ['module' => 'development', 'group' => $group, 'key' => $key, 'required' => true];
+            }
+        }
+
+        return $declared;
+    }
+
+    /** Offers `roles-live.json` to the modeller's role table once per release; nothing set there is overwritten. */
+    public static function shareRoles(): void
+    {
+        if (get_option(self::ROLES_SHARED) === TAXMOD_DEVELOPMENT_VERSION || ! current_user_can(DevelopmentRights::DEVELOP)) {
+            return;
+        }
+
+        $file  = dirname(__DIR__, 2) . '/roles-live.json';
+        $roles = is_readable($file) ? json_decode((string) file_get_contents($file), true) : null;
+
+        if (is_array($roles)) {
+            $conflicts = \Taxmod\WordPress\ModelDoor::adoptRoles($roles);
+
+            if ($conflicts !== []) {
+                error_log('Taxmod Development: roles set differently in the modeller: ' . wp_json_encode($conflicts));
+            }
+        }
+
+        update_option(self::ROLES_SHARED, TAXMOD_DEVELOPMENT_VERSION, true);
     }
 
     public static function structure(): Structure
     {
-        $stored = get_option(self::STRUCTURE_OPTION, []);
+        $map = \Taxmod\WordPress\ModelDoor::roles();
+        $ids = [];
 
-        if (is_array($stored) && $stored !== []) {
-            return Structure::fromArray($stored);
+        foreach (Structure::declared() as $group => $keys) {
+            foreach ($keys as $key) {
+                $ids[$key] = $map->find($group, $key) ?? 0;
+            }
         }
 
-        $file = dirname(__DIR__, 2) . '/structure-live.json';
-        $live = is_readable($file) ? json_decode((string) file_get_contents($file), true) : null;
-
-        return Structure::fromArray(is_array($live) ? $live : []);
+        return Structure::fromArray($ids);
     }
 
     /**

@@ -16,9 +16,7 @@ Concept: `entwicklung/konzept-entwicklungsmodul.md` and `entwicklung/bauplan.md`
 ## Requirements
 
 - Taxonomy Modeller 1.9.0 or later.
-- The model act B1 (project types, workflow steps, building blocks, section texts). Its ids go into the option
-  `taxmod_development_structure` (REST `/wp/v2/settings`) or into `structure-live.json`. Until all of them are there, the page
-  lists the missing roles.
+- The model act B1 (project types, workflow steps, building blocks, section texts). The module reads every node, field and value by role name from the modeller's role table (D-1394); `roles-live.json` offers the ids of fambach.net to it once per release. Until all of them are there, the page lists the missing roles.
 
 ## Layout
 

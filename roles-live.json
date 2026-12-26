@@ -1,0 +1,31 @@
+{
+    "nodes": {
+        "project": 149000104440,
+        "board_revision": 149000105262,
+        "material": 149000110407,
+        "hardware": 149000103001,
+        "dev_section": 149000108496,
+        "dev_test_step": 149000110485
+    },
+    "fields": {
+        "description": 149000107372,
+        "images": 149000108057,
+        "dev_project_posts": 149000110401,
+        "dev_section_heading": 149000108476,
+        "dev_section_level": 149000108477,
+        "dev_section_form": 149000108478,
+        "dev_section_help": 149000108479,
+        "dev_section_preset": 149000108480
+    },
+    "values": {
+        "dev_form_text": 149000108487,
+        "dev_form_gallery": 149000108488,
+        "dev_form_list": 149000108489,
+        "dev_form_table": 149000108490,
+        "dev_form_snippet": 149000108491,
+        "dev_form_data": 149000108492,
+        "dev_form_sources": 149000108493,
+        "dev_form_log": 149000108494,
+        "dev_form_related": 149000108495
+    }
+}

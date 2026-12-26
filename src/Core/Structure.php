@@ -3,37 +3,64 @@
 namespace TaxmodDevelopment\Core;
 
 /**
- * Where the development records live in the model: node, field and value ids by role name, read from one option.
+ * Where the development records live in the model: node and field ids by role name (D-1394).
  *
- * The module never names a node by its label; every id it reads or writes comes from here. `structure-live.json`
- * holds the ids of fambach.net once the model act B1 is applied.
+ * The module never names a node by its label or id; every id it reads or writes comes from the modeller's role table.
+ * `roles-live.json` offers the ids of fambach.net to that table once per release.
  */
 final class Structure
 {
-    /** The nodes the module stands on. */
+    /**
+     * The nodes the module stands on, as role names of the modeller's one role table (D-1394). The first four are shared with
+     * the other modules; the module's own carry the prefix `dev_`.
+     */
     public const NODES = [
-        'project',        // Projekt
-        'revision',       // Revision
-        'project_type',   // Projektarten (B1)
-        'workflow_step',  // Ablaufschritte (B1)
-        'building_block', // Bausteine (B1)
-        'section',        // Abschnitt
-        'section_text',   // Abschnittstexte (B1), composition of the project
-        'material',       // Material, carries the topic settings
-        'hardware',       // Hardware
-        'test_step',      // Prüfschritt
+        'project', 'board_revision', 'material', 'hardware',
+        'dev_project_type', 'dev_workflow_step', 'dev_building_block', 'dev_section', 'dev_section_text', 'dev_test_step',
     ];
 
     public const FIELDS = [
-        'project_type_of', 'project_device', 'project_parts', 'project_motivation', 'project_texts', 'project_predecessor', 'project_preview',
-        'type_name', 'type_title_prefix', 'type_intro', 'type_outline', 'type_steps', 'type_conclusion',
-        'step_name', 'step_required', 'step_rule', 'step_position',
-        'block_name', 'block_purpose', 'block_form', 'block_default', 'block_help', 'block_source',
-        'section_heading', 'section_level', 'section_block', 'section_required', 'section_hidden', 'section_position',
-        'text_block', 'text_text', 'text_images', 'text_checksum', 'text_position',
-        'topic_sections', 'topic_test_steps', 'topic_required_values', 'topic_title_prefix',
-        'revision_released', 'revision_released_at',
+        'description', 'images',
+        'dev_project_type_of', 'dev_project_device', 'dev_project_parts', 'dev_project_motivation', 'dev_project_texts', 'dev_project_predecessor', 'dev_project_preview', 'dev_project_posts',
+        'dev_type_name', 'dev_type_title_prefix', 'dev_type_intro', 'dev_type_outline', 'dev_type_steps', 'dev_type_conclusion',
+        'dev_step_name', 'dev_step_required', 'dev_step_rule', 'dev_step_position',
+        'dev_block_name', 'dev_block_purpose', 'dev_block_form', 'dev_block_default', 'dev_block_help', 'dev_block_source',
+        'dev_section_heading', 'dev_section_level', 'dev_section_form', 'dev_section_help', 'dev_section_preset', 'dev_section_block', 'dev_section_required', 'dev_section_hidden', 'dev_section_position',
+        'dev_text_block', 'dev_text_text', 'dev_text_images', 'dev_text_checksum', 'dev_text_position',
+        'dev_topic_sections', 'dev_topic_test_steps', 'dev_topic_required_values', 'dev_topic_title_prefix',
+        'dev_revision_released', 'dev_revision_released_at',
     ];
+
+    /** The choices of «Art» of a section (and «Form» of a building block) → the renderer's form. */
+    public const FORMS = [
+        'dev_form_text'    => 'text',
+        'dev_form_gallery' => 'gallery',
+        'dev_form_list'    => 'list',
+        'dev_form_table'   => 'table',
+        'dev_form_snippet' => 'text',
+        'dev_form_data'    => 'data',
+        'dev_form_sources' => 'sources',
+        'dev_form_log'     => 'log',
+        'dev_form_related' => 'related',
+    ];
+
+    /** @return array<string, list<string>> group → role names, as `taxmod_roles` wants them */
+    public static function declared(): array
+    {
+        return ['nodes' => self::NODES, 'fields' => self::FIELDS, 'values' => array_keys(self::FORMS)];
+    }
+
+    /** The renderer's form of a chosen «Art»; a choice the module does not know is free text. */
+    public function formOf(?int $value): string
+    {
+        foreach (self::FORMS as $role => $form) {
+            if ($value !== null && $this->id($role) === $value) {
+                return $form;
+            }
+        }
+
+        return 'text';
+    }
 
     /** @param array<string, int> $ids role name → id */
     private function __construct(private readonly array $ids)
@@ -62,7 +89,7 @@ final class Structure
     /** @return list<string> the roles the model does not name yet */
     public function missing(): array
     {
-        return array_values(array_filter([...self::NODES, ...self::FIELDS], fn (string $role): bool => ! isset($this->ids[$role])));
+        return array_values(array_filter([...self::NODES, ...self::FIELDS, ...array_keys(self::FORMS)], fn (string $role): bool => ! isset($this->ids[$role])));
     }
 
     public function isComplete(): bool
