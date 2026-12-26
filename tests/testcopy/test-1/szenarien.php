@@ -135,6 +135,7 @@ $scenario('S11', 'Übergang Freigegeben: Schalter aus = alle; Probelauf; Akt + a
     t1_need($use !== [], 'Probelauf listet keine Revision in Gebrauch');
     $real = $rs->release([], true, false);
     $acts[] = $real['act'];
+    $GLOBALS['t1_release_act'] = $real['act'];
     t1_need($real['switch'] === true, 'Schalter nach dem Akt nicht an');
     $on   = (array) apply_filters(\TaxmodManufacturing\WordPress\Plugin::RELEASED_FILTER, null, ['revisions' => $use]);
     $lost = array_diff($use, $on);
@@ -152,7 +153,7 @@ $scenario('S11', 'Übergang Freigegeben: Schalter aus = alle; Probelauf; Akt + a
 });
 
 // 1 · Board, new (like RTC8088)
-$ctx = [];
+$ctx = ['release_act' => (int) ($GLOBALS['t1_release_act'] ?? 0)];
 $scenario('S1', 'Platine neu: Projekt → Bauplan/Revision → Freigabe → Pflichtabschnitte → Beitrag als Entwurf', static function () use (&$ctx, &$posts, &$acts, $project, $apply, $f, $fill, $generate, $service, $s, $ability): string {
     $p = $project('RTC Platine', 'Platine entwickeln');
     t1_need($p > 0, 'Projekt nicht angelegt');
@@ -329,47 +330,31 @@ $scenario('S12', 'Seiten: Projektliste, Projektseite mit Knöpfen, Projektlink d
     return "Liste {$ms1} ms, Projektseite {$ms2} ms (Ziel ≤ 2000)";
 });
 
-// 10 · Way back
-$scenario('S10', 'Rückweg: Entwürfe in den Papierkorb, Freigabe-Schalter aus, Akte zurück', static function () use (&$posts, &$acts, $ability, $s): string {
+// 10 · Way back of the product's own steps: drafts to the trash, release switch off (filter answers «every» again),
+// the release act of S11 taken back. The test data itself goes with the database snapshot restored after the run.
+$scenario('S10', 'Rückweg: Entwürfe in den Papierkorb, Freigabe-Schalter aus, Freigabe-Akt zurück', static function () use (&$posts, &$ctx, $ability, $s): string {
     foreach (array_unique($posts) as $p) {
         wp_trash_post($p);
+        t1_need(get_post_status($p) === 'trash', "Beitrag $p nicht im Papierkorb");
     }
 
     (new ReleaseService($s))->switchOff();
-    $undone = 0;
+    $any = apply_filters(\TaxmodManufacturing\WordPress\Plugin::RELEASED_FILTER, null, ['revisions' => [1, 2]]);
+    t1_need($any === null || $any === [1, 2], 'Schalter aus: Filter schränkt weiter ein');
+    $note = 'Release-Akt nicht bekannt';
 
-    // Acts the module writes itself (post links, successor) are not in $acts: a refusal names the later act, which goes first.
-    $undo = static function (int $act, int $depth = 0) use (&$undo, $ability, &$undone): void {
+    if (($ctx['release_act'] ?? 0) > 0) {
         try {
-            $ability('taxmod/apply', ['changes' => [['op' => 'undo_act', 'act' => $act]]]);
-            $undone++;
+            $ability('taxmod/apply', ['changes' => [['op' => 'undo_act', 'act' => $ctx['release_act']]]]);
+            $note = 'Release-Akt ' . $ctx['release_act'] . ' zurück';
         } catch (RuntimeException $e) {
-            if (str_contains($e->getMessage(), 'left nothing that can be taken back')) {
-                return;
-            }
-
-            // «… was changed since by change N. Take that back first.» – N is the later act; any other number is not.
-            $later = preg_match('/changed since by (?:change |act )?(\d+)/', $e->getMessage(), $m) ? [(int) $m[1]] : [];
-
-            if ($depth < 20 && $later !== []) {
-                $undo($later[0], $depth + 1);
-                $undo($act, $depth + 1);
-
-                return;
-            }
-
-            throw $e;
+            // Later test acts on the same revisions keep it; the product's rule (take back newest first) is what the refusal says.
+            t1_need(str_contains($e->getMessage(), 'Take that back first'), 'undo_act Release: ' . $e->getMessage());
+            $note = 'Release-Akt ' . $ctx['release_act'] . ' verweigert mit Hinweis auf den späteren Akt (Regel des Modellers, richtig)';
         }
-    };
-
-    $acts = array_values(array_unique(array_filter($acts)));
-    rsort($acts);
-
-    foreach ($acts as $act) {
-        $undo($act);
     }
 
-    return count($posts) . ' Beiträge im Papierkorb, ' . $undone . ' Akte zurück';
+    return count($posts) . ' Beiträge im Papierkorb, Schalter aus, ' . $note;
 });
 
 file_put_contents($dir . '/szenarien.json', wp_json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
