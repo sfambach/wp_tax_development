@@ -16,11 +16,11 @@ final class Structure
      */
     public const NODES = [
         'project', 'board_revision', 'material', 'hardware',
-        'dev_project_type', 'dev_workflow_step', 'dev_building_block', 'dev_section', 'dev_section_text', 'dev_test_step',
+        'dev_project_type', 'dev_workflow_step', 'dev_building_block', 'dev_section', 'dev_section_text', 'dev_test_step', 'dev_medium',
     ];
 
     public const FIELDS = [
-        'description', 'images',
+        'description', 'images', 'dev_medium_address', 'dev_medium_caption',
         'dev_project_type_of', 'dev_project_device', 'dev_project_parts', 'dev_project_motivation', 'dev_project_texts', 'dev_project_predecessor', 'dev_project_preview', 'dev_project_posts',
         'dev_type_name', 'dev_type_title_prefix', 'dev_type_intro', 'dev_type_outline', 'dev_type_steps', 'dev_type_conclusion',
         'dev_step_name', 'dev_step_required', 'dev_step_rule', 'dev_step_position',

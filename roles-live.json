@@ -5,7 +5,8 @@
         "material": 149000110407,
         "hardware": 149000103001,
         "dev_section": 149000108496,
-        "dev_test_step": 149000110485
+        "dev_test_step": 149000110485,
+        "dev_medium": 149000107775
     },
     "fields": {
         "description": 149000107372,
@@ -15,7 +16,9 @@
         "dev_section_level": 149000108477,
         "dev_section_form": 149000108478,
         "dev_section_help": 149000108479,
-        "dev_section_preset": 149000108480
+        "dev_section_preset": 149000108480,
+        "dev_medium_address": 149000107928,
+        "dev_medium_caption": 149000107929
     },
     "values": {
         "dev_form_text": 149000108487,
