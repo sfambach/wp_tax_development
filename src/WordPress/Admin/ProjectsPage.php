@@ -26,6 +26,8 @@ final class ProjectsPage
 
     public const SHOW = 'taxmod_dev_show';
 
+    public const SUCCESSOR = 'taxmod_dev_successor';
+
     public function __construct(private readonly Structure $structure)
     {
     }
@@ -107,6 +109,7 @@ final class ProjectsPage
             ListPage::button(__('Preview', 'taxmod-development'), add_query_arg(['action' => self::SHOW, 'projekt' => $project, '_wpnonce' => wp_create_nonce(self::SHOW . $project)], admin_url('admin-post.php')), attributes: ['target' => '_blank'], icon: 'visibility'),
             $this->postButton(self::GENERATE, $project, __('Generate post', 'taxmod-development'), 'media-document', $missing === [] ? '' : __('Required sections are empty.', 'taxmod-development')),
             $this->postButton(self::PREVIEW_POST, $project, __('Create preview post', 'taxmod-development'), 'megaphone'),
+            $this->postButton(self::SUCCESSOR, $project, __('Create successor project', 'taxmod-development'), 'controls-forward'),
         ]]);
         $details = $edit
             ? (string) apply_filters(\Taxmod\WordPress\Plugin::RECORD_EDITOR_FILTER, '', $project, self::url(['projekt' => $project]), [], [])

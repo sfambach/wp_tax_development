@@ -19,6 +19,7 @@ final class ProjectActions
         add_action('admin_post_' . ProjectsPage::GENERATE, ListPage::acting([self::class, 'generate']));
         add_action('admin_post_' . ProjectsPage::PREVIEW_POST, ListPage::acting([self::class, 'previewPost']));
         add_action('admin_post_' . ProjectsPage::SHOW, [self::class, 'show']);
+        add_action('admin_post_' . ProjectsPage::SUCCESSOR, ListPage::acting([self::class, 'successor']));
     }
 
     public static function generate(): string
@@ -49,6 +50,15 @@ final class ProjectActions
         }
 
         return add_query_arg(['post' => $post, 'action' => 'edit'], admin_url('post.php'));
+    }
+
+    public static function successor(): string
+    {
+        $project = self::project(ProjectsPage::SUCCESSOR);
+        $s       = Plugin::structure();
+        $next    = (new \TaxmodDevelopment\WordPress\SuccessorService($s))->create($project);
+
+        return ProjectsPage::url(['projekt' => $next['project'], 'ansicht' => 'bearbeiten']);
     }
 
     /** The post as it would be, in the theme's styles, without a post (noindex, signed-in only). */
