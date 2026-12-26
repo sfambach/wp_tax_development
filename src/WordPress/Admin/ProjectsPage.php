@@ -112,6 +112,16 @@ final class ProjectsPage
             ? (string) apply_filters(\Taxmod\WordPress\Plugin::RECORD_EDITOR_FILTER, '', $project, self::url(['projekt' => $project]), [], [])
             : Table::plain([[__('Section', 'taxmod-development')], [__('Form', 'taxmod-development')], [__('Required', 'taxmod-development')], [__('State', 'taxmod-development')]], $rows, __('The project has no outline yet: choose a project type.', 'taxmod-development'));
 
+        // The revision pages stay in the manufacturing; the project shows its plans and revisions and links there.
+        $parts = apply_filters('taxmod_mf_project_parts', null, $project);
+
+        if (is_array($parts) && ! $edit) {
+            $links   = array_map(static fn (array $r): array => ['<a href="' . esc_url((string) $r['url']) . '">' . esc_html((string) $r['label']) . '</a>'], (array) ($parts['revisions'] ?? []));
+            $details .= Screen::title(__('Build plans and revisions', 'taxmod-development'))
+                . Table::plain([[__('Revision', 'taxmod-development')]], $links, __('No build plan yet.', 'taxmod-development'));
+            $bar     .= Bar::buttons([[ListPage::button(__('Manufacturing (boxes, orders)', 'taxmod-development'), (string) ($parts['url'] ?? ''), icon: 'hammer')]]);
+        }
+
         if (! SettingTopicSource::available()) {
             $details = '<div class="notice notice-warning inline"><p>' . esc_html(sprintf(/* translators: %s: modeller version */ __('The topic part needs Taxonomy Modeller %s; the outline shows the project type only.', 'taxmod-development'), SettingTopicSource::MIN_MODELLER)) . '</p></div>' . $details;
         }
