@@ -171,41 +171,26 @@ foreach ($types as $t => [$name, $prefix, $outline, $steps, $conclusion]) {
     $ch[] = ['op' => 'create_record', 'ref' => 'pa' . $t, 'node' => $f('dev_project_type'), 'values' => $values];
 }
 
-// Topic parts at the hardware categories, found by name below Material.
-$tree  = (new ModelDoor())->tree((int) $f('material'));
-$named = static function (string $name) use ($tree): int {
-    foreach ($tree as $id => $node) {
-        if (mb_strtolower(trim($node['name'])) === mb_strtolower($name)) {
-            return (int) $id;
-        }
-    }
-
-    return 0;
-};
+// Topic parts at the material groups, by the node ids of the live tree (read 26.12.2026; Prüftor Modeller: no lookup by name).
 $parts = [
-    'Retro-PC-Hardware'             => [[['Handbuch', 32, false], ['Treiber', 55, false]], []],
-    'Soundkarten'                   => [[['Anlaufstellen Treiber', 56, false]], ['FM-Klang hörbar', 'Digital-Wiedergabe hörbar', 'Gameport funktioniert']],
-    'Mainboards'                    => [[['Bios', 52, false], ['Wartung', 72, false], ['Optimierung', 74, false], ['Benchmark', 45, true]], []],
-    'Grafikkarten'                  => [[['Bios', 52, false], ['Benchmark', 45, true]], []],
-    'Erweiterungskarten/Controller' => [[['Konfiguration', 54, false]], []],
-    'Module/Mikrocontroller'        => [[['Anwendungsbereiche', 36, false], ['Programmierung', 50, false]], []],
-    'Logik-ICs'                     => [[['Schaltzeichen/Zustandstabelle', 36, false]], []],
+    149000103001 => ['Hardware (Retro-PC-Hardware)', [['Handbuch', 32, false], ['Treiber', 55, false]], []],
+    149000109988 => ['Soundkarten', [['Anlaufstellen Treiber', 56, false]], ['FM-Klang hörbar', 'Digital-Wiedergabe hörbar', 'Gameport funktioniert']],
+    149000107691 => ['Mainboards', [['Bios', 52, false], ['Wartung', 72, false], ['Optimierung', 74, false], ['Benchmark', 45, true]], []],
+    32487        => ['Grafikkarten', [['Bios', 52, false], ['Benchmark', 45, true]], []],
+    32485        => ['Erweiterungskarten', [['Konfiguration', 54, false]], []],
+    149000104428 => ['Module', [['Anwendungsbereiche', 36, false], ['Programmierung', 50, false]], []],
+    149000104414 => ['Logik-IC', [['Schaltzeichen/Zustandstabelle', 36, false]], []],
 ];
+$tree    = (new ModelDoor())->tree((int) $f('material'));
 $missing = [];
 
-foreach ($parts as $name => [$list, $steps]) {
-    $node = 0;
-
-    foreach (explode('/', $name) as $alt) {
-        $node = $node ?: $named($alt);
-    }
-
-    if ($node === 0) {
-        $missing[] = $name;
+foreach ($parts as $node => [$name, $list, $steps]) {
+    if (! isset($tree[$node])) {
+        $missing[] = "$name ($node)";
         continue;
     }
 
-    $topic('t' . substr(md5($name), 0, 6), $node, $list, $steps);
+    $topic('t' . $node, $node, $list, $steps);
 }
 
 $out['topic_missing'] = $missing;
