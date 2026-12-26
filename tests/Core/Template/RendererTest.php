@@ -56,7 +56,7 @@ final class RendererTest extends TestCase
             [new Revision(3, 'Rev 3', false, 'in Arbeit'), new Revision(2, 'Rev 2', true, 'Slotblech'), new Revision(1, 'Rev 1', true)],
         );
 
-        self::assertStringContainsString("R2\n<!-- wp:details -->", $html);
+        self::assertStringContainsString("<h3 class=\"wp-block-heading\">Rev 2</h3>\n<!-- /wp:heading -->\nR2\n<!-- wp:details -->", $html);
         self::assertStringContainsString('<summary>Rev 3 – in Arbeit</summary>', $html);
         self::assertStringContainsString('<summary>Rev 1</summary>', $html);
         self::assertSame(2, substr_count($html, '<!-- wp:details -->'));

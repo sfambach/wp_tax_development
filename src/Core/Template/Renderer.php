@@ -115,7 +115,9 @@ final class Renderer
         $out      = '';
 
         if ($current !== null) {
-            $out .= trim((string) ($markup['revision:' . $current->record] ?? '')) . "\n";
+            // The open revision carries its name too: the record block alone says nothing until it is drawn (test 1).
+            $out .= "<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">" . self::e($current->name) . "</h3>\n<!-- /wp:heading -->\n"
+                . trim((string) ($markup['revision:' . $current->record] ?? '')) . "\n";
         }
 
         foreach ($revisions as $revision) {

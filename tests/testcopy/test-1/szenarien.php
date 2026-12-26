@@ -362,7 +362,10 @@ $scenario('S10', 'Rückweg: Entwürfe in den Papierkorb, Freigabe-Schalter aus, 
         }
     };
 
-    foreach (array_reverse(array_values(array_unique(array_filter($acts)))) as $act) {
+    $acts = array_values(array_unique(array_filter($acts)));
+    rsort($acts);
+
+    foreach ($acts as $act) {
         $undo($act);
     }
 
