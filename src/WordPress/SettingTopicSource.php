@@ -8,8 +8,8 @@ use TaxmodDevelopment\Core\Structure;
 
 /**
  * The topic part from the setting «Thema-Abschnitte» along the node's path, root first, read in one batch through the
- * modeller's `settingValuesOf` (Prüftor Modeller 26.12.2026). A node without its own value inherits its ancestor's; the
- * outline drops the doubles, so each level adds only what is new.
+ * modeller's `settingValuesOf` with each node's own value only (Prüftor Modeller 26.12.2026, Modeller PR #997): each level
+ * adds what it names, the outline drops the doubles.
  */
 final class SettingTopicSource implements TopicSource
 {
@@ -38,8 +38,8 @@ final class SettingTopicSource implements TopicSource
         $root   = $this->structure->id('material');
         $start  = $root === null ? false : array_search($root, $path, true);
         $path   = $start === false ? $path : array_slice($path, (int) $start);
-        // Every level of the path asked at once; the outline composes them root first and drops the doubles (base + topic).
-        $values = $door->settingValuesOf($path, [$field]);
+        // Every level of the path asked at once, each with its own value only; the outline composes them root first (base + topic).
+        $values = $door->settingValuesOf($path, [$field], false);
 
         return array_map(static fn (int $n): array => array_values(array_map('intval', $values[$n][$field] ?? [])), $path);
     }
