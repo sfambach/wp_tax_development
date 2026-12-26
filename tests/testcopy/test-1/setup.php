@@ -6,7 +6,8 @@
  *
  * 1. Act B1 (D-1838) from akt-b1.json; every new node and field carries a ref named after its role.
  * 2. The refs become roles in the modeller's role table (ModelDoor::adoptRoles), together with roles-live.json.
- * 3. Data job «Gliederung» (datenjob-gliederung.md): building blocks, base, project types, topic parts.
+ * 3. Data job «Gliederung» (datenjob-gliederung.md): building blocks, project types, and one «Themen» record each for the base
+ *    (Material) and the topic parts.
  * Writes setup-result.json next to this file (act ids for the way back: undo_act data job first, then B1).
  */
 
@@ -47,7 +48,7 @@ if (isset($act['error'])) {
 
 // 2 · Roles
 $refs  = $act['refs'] ?? [];
-$nodes = ['pa' => 'dev_project_type', 'as' => 'dev_workflow_step', 'bs' => 'dev_building_block', 'at' => 'dev_section_text'];
+$nodes = ['pa' => 'dev_project_type', 'as' => 'dev_workflow_step', 'th' => 'dev_topic', 'bs' => 'dev_building_block', 'at' => 'dev_section_text'];
 $vals  = ['dq0' => 'dev_source_hand', 'dq1' => 'dev_source_project', 'dq2' => 'dev_source_revision', 'dq3' => 'dev_source_device', 'dq4' => 'dev_source_manufacturing'];
 $roles = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/roles-live.json'), true);
 
@@ -114,13 +115,18 @@ $topic = static function (string $ref, int $node, array $list, array $steps = []
         $stepIds[] = '@' . $ref . 'p' . $i;
     }
 
-    $values = $ids === [] ? [] : [$f('dev_topic_sections') => ['values' => $ids]];
+    // D-1838 (Prüftor Modeller 26.12.): one record of «Themen» per group, «Gilt für» names the group node.
+    $values = [$f('dev_topic_applies') => (string) $node];
+
+    if ($ids !== []) {
+        $values[$f('dev_topic_sections')] = ['values' => $ids];
+    }
 
     if ($stepIds !== []) {
         $values[$f('dev_topic_test_steps')] = ['values' => $stepIds];
     }
 
-    $ch[] = ['op' => 'create_record', 'node' => $node, 'record_type' => 'settings', 'values' => $values];
+    $ch[] = ['op' => 'create_record', 'ref' => $ref, 'node' => $f('dev_topic'), 'values' => $values];
 };
 
 // Base at Material.
@@ -210,7 +216,13 @@ $probe = $run($ch, true);
 $done('Datenjob Probelauf (' . count($ch) . ' Ops)', $probe);
 
 if (! isset($probe['error']) && ($probe['fits'] ?? true) !== false) {
-    $done('Datenjob echt', $run($ch, false));
+    $done('Datenjob echt', $real = $run($ch, false));
+
+    if (! isset($real['error'])) {
+        \TaxmodDevelopment\WordPress\ThemeTopicSource::forget();
+        $base = (new \TaxmodDevelopment\WordPress\ThemeTopicSource($s))->sectionsAlong((int) $f('material'));
+        $done('Thema-Satz Basis gelesen', count($base[0] ?? []) === 9 ? ['sections' => count($base[0])] : ['error' => 'Basis hat ' . count($base[0] ?? []) . ' statt 9 Abschnitte']);
+    }
 }
 
 file_put_contents($dir . '/setup-result.json', wp_json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));

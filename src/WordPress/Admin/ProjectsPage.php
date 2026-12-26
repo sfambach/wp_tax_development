@@ -12,7 +12,7 @@ use TaxmodDevelopment\Core\Template\Checksum;
 use TaxmodDevelopment\WordPress\DevelopmentRights;
 use TaxmodDevelopment\WordPress\Plugin;
 use TaxmodDevelopment\WordPress\ProjectService;
-use TaxmodDevelopment\WordPress\SettingTopicSource;
+use TaxmodDevelopment\WordPress\ThemeTopicSource;
 
 /**
  * «Entwicklung › Projekte»: the list of projects, and one project with its outline, its state per section and the steps
@@ -83,7 +83,7 @@ final class ProjectsPage
 
     private function project(int $project): string
     {
-        $service = new ProjectService($this->structure, new SettingTopicSource($this->structure));
+        $service = new ProjectService($this->structure, new ThemeTopicSource($this->structure));
         $outline = $service->outline($project);
         $texts   = $service->texts($project);
         $label   = (int) $this->structure->id('label');
@@ -123,10 +123,6 @@ final class ProjectsPage
             $details .= Screen::title(__('Build plans and revisions', 'taxmod-development'))
                 . Table::plain([[__('Revision', 'taxmod-development')]], $links, __('No build plan yet.', 'taxmod-development'));
             $bar     .= Bar::buttons([[ListPage::button(__('Manufacturing (boxes, orders)', 'taxmod-development'), (string) ($parts['url'] ?? ''), icon: 'hammer')]]);
-        }
-
-        if (! SettingTopicSource::available()) {
-            $details = '<div class="notice notice-warning inline"><p>' . esc_html(sprintf(/* translators: %s: modeller version */ __('The topic part needs Taxonomy Modeller %s; the outline shows the project type only.', 'taxmod-development'), SettingTopicSource::MIN_MODELLER)) . '</p></div>' . $details;
         }
 
         return Screen::record(__('Development › Project', 'taxmod-development'), [

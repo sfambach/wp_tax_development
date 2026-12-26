@@ -64,6 +64,6 @@ final class Hooks
         }
 
         $structure = Plugin::structure();
-        (new PostGenerator($structure, new ProjectService($structure, new SettingTopicSource($structure))))->retirePreview($project, $post->ID);
+        (new PostGenerator($structure, new ProjectService($structure, new ThemeTopicSource($structure))))->retirePreview($project, $post->ID);
     }
 }

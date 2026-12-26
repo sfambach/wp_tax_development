@@ -9,7 +9,7 @@ use TaxmodDevelopment\WordPress\DevelopmentRights;
 use TaxmodDevelopment\WordPress\Plugin;
 use TaxmodDevelopment\WordPress\PostGenerator;
 use TaxmodDevelopment\WordPress\ProjectService;
-use TaxmodDevelopment\WordPress\SettingTopicSource;
+use TaxmodDevelopment\WordPress\ThemeTopicSource;
 
 /** The admin-post handlers of the project page: preview without a post, generate the post, create the preview post. */
 final class ProjectActions
@@ -57,7 +57,7 @@ final class ProjectActions
     {
         $data = self::data($s, $project);
 
-        return (new ProjectService($s, new SettingTopicSource($s)))->markup($project, $data['markup'], $data['revisions'], $data['key']);
+        return (new ProjectService($s, new ThemeTopicSource($s)))->markup($project, $data['markup'], $data['revisions'], $data['key']);
     }
 
     public static function successor(): string
@@ -91,7 +91,7 @@ final class ProjectActions
 
     private static function generator(Structure $s): PostGenerator
     {
-        return new PostGenerator($s, new ProjectService($s, new SettingTopicSource($s)));
+        return new PostGenerator($s, new ProjectService($s, new ThemeTopicSource($s)));
     }
 
     private static function name(Structure $s, int $project): string
@@ -122,7 +122,7 @@ final class ProjectActions
     public static function data(Structure $s, int $project): array
     {
         $door     = ModelDoor::shared();
-        $sections = array_values(array_filter((new ProjectService($s, new SettingTopicSource($s)))->outline($project)->sections, static fn ($x): bool => $x->form === 'data'));
+        $sections = array_values(array_filter((new ProjectService($s, new ThemeTopicSource($s)))->outline($project)->sections, static fn ($x): bool => $x->form === 'data'));
         $blocks   = array_values(array_filter(array_map(static fn ($x): int => str_starts_with($x->key, 'b') ? (int) substr($x->key, 1) : 0, $sections)));
         $source   = (int) $s->id('dev_block_source');
         $sources  = $blocks === [] ? [] : $door->firstValuesOf($blocks, [$source]);

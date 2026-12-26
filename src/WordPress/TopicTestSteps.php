@@ -6,9 +6,9 @@ use Taxmod\WordPress\ModelDoor;
 use TaxmodDevelopment\Core\Structure;
 
 /**
- * B4 (decided 26.12.2026 by card): the test plan of a lot is its revision's steps plus the steps of its material's category,
- * inherited down the tree — «Soundkarten» adds the FM check to «Hardware» in general. Answers the stock's `taxmod_stock_test_steps`
- * in one batch for all lots (CD-7): nodes, paths, settings and steps, each read once.
+ * B4 (decided 26.12.2026 by card): the test plan of a lot is its revision's steps plus the steps of the topics along its material's
+ * group path — «Soundkarten» adds the FM check to «Hardware» in general. Answers the stock's `taxmod_stock_test_steps` in one batch
+ * for all lots (CD-7): nodes, paths, topic records and steps, each read once.
  */
 final class TopicTestSteps
 {
@@ -18,7 +18,7 @@ final class TopicTestSteps
 
     public static function boot(): void
     {
-        add_filter('taxmod_stock_test_steps', static fn (mixed $steps, mixed $args): mixed => SettingTopicSource::available() && Plugin::structure()->isComplete()
+        add_filter('taxmod_stock_test_steps', static fn (mixed $steps, mixed $args): mixed => Plugin::structure()->isComplete()
             ? (new self(Plugin::structure()))->add(is_array($steps) ? $steps : [], (array) (is_array($args) ? ($args['things'] ?? []) : []))
             : $steps, 10, 2);
     }
@@ -30,34 +30,28 @@ final class TopicTestSteps
      */
     public function add(array $steps, array $things): array
     {
-        $field = $this->structure->id('dev_topic_test_steps');
-        $root  = $this->structure->id('material');
-
-        if ($field === null || $things === []) {
+        if ($this->structure->id('dev_topic') === null || $things === []) {
             return $steps;
         }
 
         $door   = $this->door ?? ModelDoor::shared();
         $nodeOf = $door->nodesOf(array_values(array_unique(array_map('intval', $things))));
-        $paths  = $door->pathsOf(array_values(array_unique(array_filter(array_map('intval', $nodeOf)))));
-        $levels = array_values(array_unique(array_merge([], ...array_values($paths))));
-        $own    = $levels === [] ? [] : $door->settingValuesOf($levels, [$field], false);
+        $along  = (new ThemeTopicSource($this->structure, $door))->alongMany(array_values(array_filter(array_map('intval', $nodeOf))));
         $ids    = [];
 
-        foreach ($own as $values) {
-            array_push($ids, ...array_map('intval', $values[$field] ?? []));
+        foreach ($along as $levels) {
+            foreach ($levels as $topic) {
+                array_push($ids, ...$topic['steps']);
+            }
         }
 
         $rows = $ids === [] ? [] : $door->valuesOf(array_values(array_unique($ids)));
 
         foreach ($things as $lot => $thing) {
-            $path = $paths[(int) ($nodeOf[(int) $thing] ?? 0)] ?? [];
-            $at   = $root === null ? false : array_search($root, $path, true);
-            $path = $at === false ? $path : array_slice($path, (int) $at);
             $have = array_flip(array_map(static fn (array $s): string => mb_strtolower(trim((string) ($s['instruction'] ?? ''))), $steps[(int) $lot] ?? []));
 
-            foreach ($path as $node) {
-                foreach (array_map('intval', $own[$node][$field] ?? []) as $step) {
+            foreach ($along[(int) ($nodeOf[(int) $thing] ?? 0)] ?? [] as $topic) {
+                foreach ($topic['steps'] as $step) {
                     $one = $this->step($rows[$step] ?? []);
                     $key = mb_strtolower($one['instruction']);
 

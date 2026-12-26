@@ -29,7 +29,7 @@ final class DevelopmentAbility
             'execute_callback'    => static fn (mixed $input = null): array|\WP_Error => self::guard(static function () use ($input): array {
                 $project = (int) (is_array($input) ? ($input['project'] ?? 0) : 0);
                 $s       = Plugin::structure();
-                $service = new ProjectService($s, new SettingTopicSource($s));
+                $service = new ProjectService($s, new ThemeTopicSource($s));
                 $texts   = $service->texts($project);
                 $out     = [];
 
@@ -39,7 +39,7 @@ final class DevelopmentAbility
                         'state' => $section->form === 'data' ? 'live' : ($text === '' ? ($section->required ? 'missing' : 'empty') : 'filled')];
                 }
 
-                return ['project' => $project, 'title' => ProjectActions::title($s, $project), 'sections' => $out, 'missing' => $service->missing($project), 'topic_readable' => SettingTopicSource::available()];
+                return ['project' => $project, 'title' => ProjectActions::title($s, $project), 'sections' => $out, 'missing' => $service->missing($project), 'topic_readable' => ThemeTopicSource::available()];
             }),
             'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),
             'meta'                => ['public' => true, 'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true]],
@@ -54,7 +54,7 @@ final class DevelopmentAbility
                 $input   = is_array($input) ? $input : [];
                 $project = (int) ($input['project'] ?? 0);
                 $s       = Plugin::structure();
-                $result  = (new PostGenerator($s, new ProjectService($s, new SettingTopicSource($s))))->generate($project, ProjectActions::title($s, $project), ProjectActions::data($s, $project), ($input['dry_run'] ?? true) !== false);
+                $result  = (new PostGenerator($s, new ProjectService($s, new ThemeTopicSource($s))))->generate($project, ProjectActions::title($s, $project), ProjectActions::data($s, $project), ($input['dry_run'] ?? true) !== false);
 
                 return ['post' => $result['post'], 'dry_run' => $result['dry_run'], 'missing' => $result['missing'], 'title' => ProjectActions::title($s, $project), 'bytes' => strlen($result['content']),
                     'links' => $result['post'] > 0 ? ['preview' => add_query_arg(['p' => $result['post'], 'preview' => 'true'], home_url('/')), 'edit' => admin_url('post.php?post=' . $result['post'] . '&action=edit')] : []];

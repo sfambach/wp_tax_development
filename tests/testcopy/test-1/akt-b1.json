@@ -305,37 +305,46 @@
   },
   {
    "op": "add_field",
-   "node": "149000110407",
-   "name": "Thema-Abschnitte",
+   "node": "@th",
+   "name": "Gilt für",
+   "target": "149000110407",
+   "kind": "aggregation",
+   "multiplicity": "1..1",
+   "ref": "dev_topic_applies"
+  },
+  {
+   "op": "add_field",
+   "node": "@th",
+   "name": "Abschnitte",
    "target": "149000108496",
-   "kind": "setting",
+   "kind": "aggregation",
    "multiplicity": "0..*",
    "ref": "dev_topic_sections"
   },
   {
    "op": "add_field",
-   "node": "149000110407",
-   "name": "Prüfschritte (Thema)",
+   "node": "@th",
+   "name": "Prüfschritte",
    "target": "149000110485",
-   "kind": "setting",
+   "kind": "aggregation",
    "multiplicity": "0..*",
    "ref": "dev_topic_test_steps"
   },
   {
    "op": "add_field",
-   "node": "149000110407",
+   "node": "@th",
    "name": "Pflicht-Kennwerte",
    "target": "@de_pkw",
-   "kind": "setting",
+   "kind": "composition",
    "multiplicity": "0..*",
    "ref": "dev_topic_required_values"
   },
   {
    "op": "add_field",
-   "node": "149000110407",
-   "name": "Titel-Präfix (Thema)",
+   "node": "@th",
+   "name": "Titel-Präfix",
    "target": "149000111516",
-   "kind": "setting",
+   "kind": "composition",
    "multiplicity": "0..1",
    "ref": "dev_topic_title_prefix"
   },
@@ -344,6 +353,13 @@
    "parent": "404",
    "name": "Abschnittstexte",
    "ref": "at"
+  },
+  {
+   "op": "create_node",
+   "parent": "149000110507",
+   "name": "Themen",
+   "ref": "th",
+   "class": "Category"
   },
   {
    "op": "add_field",

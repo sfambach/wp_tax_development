@@ -16,7 +16,7 @@ use TaxmodDevelopment\WordPress\Plugin;
 use TaxmodDevelopment\WordPress\PostGenerator;
 use TaxmodDevelopment\WordPress\ProjectService;
 use TaxmodDevelopment\WordPress\ReleaseService;
-use TaxmodDevelopment\WordPress\SettingTopicSource;
+use TaxmodDevelopment\WordPress\ThemeTopicSource;
 use TaxmodDevelopment\WordPress\SuccessorService;
 
 $dir   = __DIR__;
@@ -84,7 +84,7 @@ $typeNamed = static function (string $name) use ($s, $f, $door): int {
 
     return 0;
 };
-$service = static fn (): ProjectService => new ProjectService($s, new SettingTopicSource($s));
+$service = static fn (): ProjectService => new ProjectService($s, new ThemeTopicSource($s));
 $gen     = static fn (): PostGenerator => new PostGenerator($s, $service());
 $generate = static fn (int $p, bool $dry = true): array => $gen()->generate($p, ProjectActions::title($s, $p), ProjectActions::data($s, $p), $dry);
 $project = static function (string $name, string $type, array $extra = []) use ($apply, $f, $typeNamed): int {
@@ -116,7 +116,7 @@ $fill = static function (int $p, array $headings) use ($apply, $f, $service, $s)
     }
 };
 
-echo "Struktur: " . ($s->isComplete() ? 'vollständig' : 'FEHLT ' . implode(', ', $s->missing())) . " · Thema lesbar: " . (SettingTopicSource::available() ? 'ja' : 'nein') . "\n";
+echo "Struktur: " . ($s->isComplete() ? 'vollständig' : 'FEHLT ' . implode(', ', $s->missing())) . " · Thema lesbar: " . (ThemeTopicSource::available() ? 'ja' : 'nein') . "\n";
 
 // 11 · Transition «Freigegeben» (first: it needs the untouched copy)
 $scenario('S11', 'Übergang Freigegeben: Schalter aus = alle; Probelauf; Akt + an; neue Revision nicht angeboten; aus = alle', static function () use ($s, $f, $door, $apply, &$acts): string {
@@ -148,7 +148,7 @@ $scenario('S11', 'Übergang Freigegeben: Schalter aus = alle; Probelauf; Akt + a
 
 // 1 · Board, new (like RTC8088)
 $ctx = [];
-$scenario('S1', 'Platine neu: Projekt → Bauplan/Revision → Freigabe → Pflichtabschnitte → Beitrag als Entwurf', static function () use (&$ctx, &$posts, $project, $apply, $f, $fill, $generate, $service, $s, $ability): string {
+$scenario('S1', 'Platine neu: Projekt → Bauplan/Revision → Freigabe → Pflichtabschnitte → Beitrag als Entwurf', static function () use (&$ctx, &$posts, &$acts, $project, $apply, $f, $fill, $generate, $service, $s, $ability): string {
     $p = $project('RTC Platine', 'Platine entwickeln');
     t1_need($p > 0, 'Projekt nicht angelegt');
     $ctx['p1'] = $p;
@@ -159,7 +159,7 @@ $scenario('S1', 'Platine neu: Projekt → Bauplan/Revision → Freigabe → Pfli
     ]);
     $ctx['b1'] = (int) $r['refs']['b'];
     $ctx['r1'] = (int) $r['refs']['r1'];
-    (new ReleaseService($s))->release([$ctx['r1']], false, false);
+    $acts[] = (new ReleaseService($s))->release([$ctx['r1']], false, false)['act'];
     $read = $ability('taxmod-development/project', ['project' => $p]);
     $heads = array_column($read['sections'], 'heading');
     t1_need(in_array('Einleitung', $heads, true) && in_array('Revisionen', $heads, true) && in_array('Lizenz', $heads, true), 'Gliederung ohne Basis/Projektart: ' . implode(', ', $heads));
@@ -176,11 +176,11 @@ $scenario('S1', 'Platine neu: Projekt → Bauplan/Revision → Freigabe → Pfli
 });
 
 // 7 · Revision 2
-$scenario('S7', 'Revision 2: aktuelle offen, Rev 1 zugeklappt', static function () use (&$ctx, $apply, $f, $generate, $s): string {
+$scenario('S7', 'Revision 2: aktuelle offen, Rev 1 zugeklappt', static function () use (&$ctx, &$acts, $apply, $f, $generate, $s): string {
     t1_need(isset($ctx['b1']), 'S1 fehlt');
     $r = $apply([['op' => 'create_record', 'ref' => 'r2', 'node' => $f('board_revision'), 'values' => [$f('label') => '__t1 RTC Rev 2.0']],
         ['op' => 'set_values', 'record' => (string) $ctx['b1'], 'values' => [$f('board_revisions') => ['values' => [(string) $ctx['r1'], '@r2']]]]]);
-    (new ReleaseService($s))->release([(int) $r['refs']['r2']], false, false);
+    $acts[] = (new ReleaseService($s))->release([(int) $r['refs']['r2']], false, false)['act'];
     $c = $generate($ctx['p1'], true)['content'];
     $at2 = strpos($c, 'Rev 2.0');
     $at1 = strpos($c, 'Rev 1.0');
@@ -315,7 +315,7 @@ $scenario('S12', 'Seiten: Projektliste, Projektseite mit Knöpfen, Projektlink d
     $ms2  = round((microtime(true) - $t) * 1000);
     unset($_GET['projekt']);
     foreach (['Vorschau', 'Beitrag', 'Nachfolge', 'Fertigung'] as $word) {
-        t1_need(stripos($page, $word) !== false || stripos($page, ['Vorschau' => 'Preview', 'Beitrag' => 'post', 'Nachfolge' => 'successor', 'Fertigung' => 'Manufacturing'][$word]) !== false, "Knopf/Teil «$word» fehlt");
+        t1_need(stripos($page, $word) !== false || stripos($page, ['Vorschau' => 'Preview', 'Beitrag' => 'post', 'Nachfolge' => 'successor', 'Fertigung' => 'Manufacturing'][$word]) !== false, "Knopf/Teil «{$word}» fehlt");
     }
     $url = \TaxmodManufacturing\WordPress\Admin\ProjectPages::projectUrl($ctx['p1']);
     t1_need(str_contains($url, 'module=' . Plugin::PAGE), 'Projektlink der Fertigung führt nicht zur Entwicklung: ' . $url);

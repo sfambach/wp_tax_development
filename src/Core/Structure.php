@@ -16,7 +16,7 @@ final class Structure
      */
     public const NODES = [
         'project', 'board', 'board_revision', 'material', 'hardware',
-        'dev_project_type', 'dev_workflow_step', 'dev_building_block', 'dev_section', 'dev_section_text', 'dev_test_step', 'dev_medium',
+        'dev_project_type', 'dev_workflow_step', 'dev_topic', 'dev_building_block', 'dev_section', 'dev_section_text', 'dev_test_step', 'dev_medium',
     ];
 
     public const FIELDS = [
@@ -28,7 +28,7 @@ final class Structure
         'dev_section_heading', 'dev_section_level', 'dev_section_form', 'dev_section_help', 'dev_section_preset', 'dev_section_block', 'dev_section_required', 'dev_section_hidden', 'dev_section_position',
         'dev_text_block', 'dev_text_text', 'dev_text_images', 'dev_text_checksum', 'dev_text_position',
         'dev_check_instruction', 'dev_check_firmware',
-        'dev_topic_sections', 'dev_topic_test_steps', 'dev_topic_required_values', 'dev_topic_title_prefix',
+        'dev_topic_applies', 'dev_topic_sections', 'dev_topic_test_steps', 'dev_topic_required_values', 'dev_topic_title_prefix',
         'dev_revision_released', 'dev_revision_released_at',
     ];
 

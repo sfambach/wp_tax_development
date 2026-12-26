@@ -48,7 +48,7 @@ final class EditorSidebar
         }
 
         $s        = Plugin::structure();
-        $service  = new ProjectService($s, new SettingTopicSource($s));
+        $service  = new ProjectService($s, new ThemeTopicSource($s));
         $outline  = $service->outline($project);
         $texts    = array_map(static fn (array $t): string => $t['text'], $service->texts($project));
         $markup   = Admin\ProjectActions::markup($s, $project);
