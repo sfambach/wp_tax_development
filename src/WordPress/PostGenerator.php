@@ -107,16 +107,13 @@ final class PostGenerator
             return;
         }
 
-        $now = [];
-
-        if ($append) {
-            $row = $this->door()->valuesOf([$project])[$project] ?? [];
-            $now = array_map('strval', $row[$field] ?? []);
-        }
+        // «Beiträge» and «Preview» are compositions of media records (D-498): a new part for the list, part «0» for the one value.
+        $part = [(string) $url => (string) get_permalink($post), (string) $text => get_the_title($post)];
+        $held = ($this->door()->valuesOf([$project])[$project] ?? [])[$field] ?? [];
+        $key  = $append || $held === [] ? 'post' . $post : '0';
 
         $this->door()->write([
-            ['op' => 'create_record', 'ref' => 'post', 'node' => (string) $node, 'values' => [(string) $url => (string) get_permalink($post), (string) $text => get_the_title($post)]],
-            ['op' => 'set_values', 'record' => (string) $project, 'values' => [(string) $field => ['values' => [...$now, '@post']]]],
+            ['op' => 'set_values', 'record' => (string) $project, 'values' => [(string) $field => [$key => $part]]],
         ]);
     }
 

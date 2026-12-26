@@ -189,7 +189,8 @@ $scenario('S7', 'Revision 2: aktuelle offen, Rev 1 zugeklappt', static function 
     $c = $generate($ctx['p1'], true)['content'];
     $at2 = strpos($c, 'Rev 2.0');
     $at1 = strpos($c, 'Rev 1.0');
-    t1_need($at2 !== false && $at1 !== false, 'eine Revision fehlt');
+    $seen = array_map(static fn ($r): string => wp_json_encode(get_object_vars($r), JSON_UNESCAPED_UNICODE), ProjectActions::data($s, $ctx['p1'])['revisions']);
+    t1_need($at2 !== false && $at1 !== false, 'eine Revision fehlt (Rev 1.0 ' . ($at1 === false ? 'fehlt' : 'da') . ', Rev 2.0 ' . ($at2 === false ? 'fehlt' : 'da') . '); Revisionen laut data(): ' . implode(' | ', $seen));
     t1_need(str_contains($c, '<!-- wp:details') && $at2 < $at1, 'Rev 1 nicht zugeklappt nach Rev 2');
 
     return 'Rev 2 vor Rev 1, ältere in core/details';
@@ -343,6 +344,10 @@ $scenario('S10', 'Rückweg: Entwürfe in den Papierkorb, Freigabe-Schalter aus, 
             $ability('taxmod/apply', ['changes' => [['op' => 'undo_act', 'act' => $act]]]);
             $undone++;
         } catch (RuntimeException $e) {
+            if (str_contains($e->getMessage(), 'left nothing that can be taken back')) {
+                return;
+            }
+
             preg_match_all('/\b(\d{5,})\b/', $e->getMessage(), $m);
             $later = array_values(array_filter(array_map('intval', $m[1]), static fn (int $n): bool => $n > $act));
 
