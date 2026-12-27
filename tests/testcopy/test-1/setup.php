@@ -29,6 +29,16 @@ $done = static function (string $what, mixed $answer) use (&$out): void {
     echo str_pad($what, 34) . ' ' . (isset($answer['error']) ? 'FEHLER ' . $answer['error'] : 'ok' . (isset($answer['act']) ? ' act ' . $answer['act'] : '') . (isset($answer['fits']) ? ' fits ' . var_export($answer['fits'], true) : '')) . "\n";
 };
 
+// 0 · A copy taken after D-1838 went live (26.12.2026) already holds act B1 and the data job: then only the live roles are offered.
+$live = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/roles-live.json'), true);
+$have = (new ModelDoor())->pathsOf([(int) ($live['nodes']['dev_topic'] ?? 0)]);
+
+if ($have !== []) {
+    $done('B1 schon da (Stand live)', ['conflicts' => ModelDoor::adoptRoles($live)]);
+    file_put_contents($dir . '/setup-result.json', wp_json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    exit(0);
+}
+
 // 1 · Act B1
 $b1 = json_decode((string) file_get_contents($dir . '/akt-b1.json'), true);
 $probe = $run($b1['changes'], true);
