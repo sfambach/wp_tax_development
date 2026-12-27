@@ -273,8 +273,78 @@ $scenario('S4', 'Fundstück: Projektart Fundstück, Fundort, Beitrag', static fu
 });
 
 // 3 · Compilation → board
-$scenario('S3', 'Zusammenstellung → «In Platine überführen»', static function (): string {
-    throw new DomainException('noch nicht gebaut (bekannte Lücke §9)');
+$scenario('S3', 'Zusammenstellung → «In Platine überführen» und zurück', static function () use ($project, $f, $s, $door, $typeNamed): string {
+    $mat = array_map('intval', array_keys($door()->recordsOf(array_map('intval', array_keys($door()->subtree((int) $f('material'))['steps'])), 2)));
+    t1_need(count($mat) >= 1, 'kein Material auf der Kopie');
+    $parts = [];
+
+    foreach (array_slice($mat, 0, 2) as $i => $m) {
+        $parts['n' . $i] = ['8264' => (string) $m, '3633' => 'U' . ($i + 1)];
+    }
+
+    $p   = $project('Zusammenstellung Platine', 'Zusammenstellung', [$f('dev_project_parts') => $parts]);
+    $svc = new \TaxmodDevelopment\WordPress\BoardConversionService($s);
+    t1_need($svc->possible($p), 'Knopf nicht angeboten');
+    $r   = $svc->convert($p);
+    $row = $door()->valuesOf([$p])[$p] ?? [];
+    $rev = $door()->valuesOf([$r['revision']])[$r['revision']] ?? [];
+    t1_need(count($rev[(int) $f('revision_positions')] ?? []) === count($parts), 'Stückliste: ' . count($rev[(int) $f('revision_positions')] ?? []) . ' statt ' . count($parts));
+    t1_need(($row[(int) $f('dev_project_parts')] ?? []) === [], 'Teileliste nicht geleert');
+    t1_need(in_array((string) $r['board'], array_map('strval', $row[(int) $f('project_boards')] ?? []), true), 'Bauplan nicht am Projekt');
+    t1_need((int) ($row[(int) $f('dev_project_type_of')][0] ?? 0) === $typeNamed('Platine entwickeln'), 'Projektart nicht Platine');
+    $first = (int) ($rev[(int) $f('revision_positions')][0] ?? 0);
+    $pos   = $door()->valuesOf([$first])[$first] ?? [];
+    t1_need((string) ($pos[8264][0] ?? '') === (string) $mat[0], 'Position ohne Material');
+    t1_need(! $svc->possible($p), 'Knopf nach Überführung noch da');
+    $svc->undo($p);
+    $back = $door()->valuesOf([$p])[$p] ?? [];
+    t1_need(count($back[(int) $f('dev_project_parts')] ?? []) === count($parts) && ($back[(int) $f('project_boards')] ?? []) === [], 'Rückweg unvollständig');
+
+    return 'Akt ' . $r['act'] . ', ' . $r['positions'] . ' Positionen, zurück';
+});
+
+// §B4: steps generated from a device's own data (connections, slots, onboard chips)
+$scenario('S13', 'Prüfschritte aus Anschlüssen, Steckplätzen und Onboard-Bausteinen', static function () use ($s, $door): string {
+    $nodes = array_merge(...array_map(static fn (int $n): array => array_map('intval', array_keys($door()->subtree($n)['steps'])), [32485, 149000107691]));
+    $recs  = array_keys($door()->recordsOf($nodes, 600));
+    $rows  = $door()->valuesOf(array_map('intval', $recs));
+    $found = [];
+
+    foreach ($rows as $id => $row) {
+        if (($row[149000109636] ?? $row[149000109635] ?? []) !== [] && ($row[149000109634] ?? $row[149000109633] ?? []) !== []) {
+            $found[] = (int) $id;
+        }
+
+        if (count($found) >= 3) {
+            break;
+        }
+    }
+
+    t1_need($found !== [], 'kein Gerät mit Anschlüssen und Onboard-Bausteinen auf der Kopie');
+    $steps = (new \TaxmodDevelopment\WordPress\TopicTestSteps($s))->add([], array_combine(range(1, count($found)), $found));
+    $made  = array_map(static fn (array $l): array => array_values(array_filter(array_column($l, 'instruction'), static fn (string $i): bool => str_ends_with($i, 'funktioniert'))), $steps);
+    t1_need(array_filter($made) !== [], 'keine erzeugten Schritte: ' . wp_json_encode($steps));
+    $first = array_values(array_filter($made))[0];
+    t1_need(array_filter($first, static fn (string $i): bool => preg_match('/^(\\d+× )?Anschluss \\S/u', $i) === 1) !== [], 'Anschluss ohne Namen: ' . implode(' | ', $first));
+
+    return implode(' | ', array_slice($first, 0, 6));
+});
+
+// Fazit: the manufacturing's price and soldering time in the empty cells (filter of Fertigung; here with fixed facts)
+$scenario('S14', 'Fazit vorbelegt aus der Fertigung (Preis je Stück, Lötdauer)', static function () use (&$ctx, $generate): string {
+    t1_need(isset($ctx['p1']), 'S1 fehlt');
+    $fake = static fn (mixed $given): array => ['price' => 12.5, 'minutes' => 42.0];
+    add_filter('taxmod_mf_revision_facts', $fake, 99);
+
+    try {
+        $c = (string) $generate($ctx['p1'], true)['content'];
+    } finally {
+        remove_filter('taxmod_mf_revision_facts', $fake, 99);
+    }
+
+    t1_need(str_contains($c, 'Preis je Stück') && str_contains($c, '12,50 €') && str_contains($c, '42 min'), 'Fazit ohne Preis/Lötdauer');
+
+    return 'Preis 12,50 €, Lötdauer 42 min im Fazit';
 });
 
 // Successor (part of 7/§8c)
@@ -303,10 +373,28 @@ $scenario('S9', 'Übernahme B7 Probelauf an 15919, 12378, 13122, 14494, 3305', s
         $chars = array_sum(array_column($parts, 'chars'));
         $plain = mb_strlen(trim(wp_strip_all_tags(strip_shortcodes((string) get_post_field('post_content', $post)))));
         t1_need($r['posts'] !== [], "$post: Beitrag nicht gefunden");
-        $out[] = "$post: " . count($parts) . ' Teile, ' . $chars . '/' . $plain . ' Zeichen' . ($r['missing_blocks'] !== [] ? ', ohne Baustein: ' . implode(', ', $r['missing_blocks']) : '');
+        $out[] = "$post: " . count($parts) . ' Teile, ' . $chars . '/' . $plain . ' Zeichen, Quellen ' . ($r['sources']['new'] + $r['sources']['known'])
+            . ' (' . $r['sources']['known'] . ' bekannt)' . ($r['missing_blocks'] !== [] ? ', ohne Baustein: ' . implode(', ', $r['missing_blocks']) : '');
+
+        if ($post === 15919) {
+            t1_need($r['sources']['new'] + $r['sources']['known'] > 0, '15919: keine Quellen gefunden (wpls)');
+        }
     }
 
     return implode(' | ', $out);
+});
+
+// B7 written once on the copy: texts and sources land at the project
+$scenario('S9b', 'Übernahme B7 echt an 15919: Texte und Quellen am Projekt', static function () use ($project, $f, $s, $door): string {
+    $p = $project('Übernahme echt 15919', '', [$f('dev_project_posts') => ['n0' => [$f('dev_medium_address') => get_permalink(15919), $f('dev_medium_caption') => get_the_title(15919)]]]);
+    $r = (new ImportService($s))->run($p, false);
+    t1_need($r['act'] > 0, 'kein Akt: ' . wp_json_encode(array_diff_key($r, ['posts' => 1])));
+    $row = $door()->valuesOf([$p])[$p] ?? [];
+    $src = $row[(int) $f('project_sources')] ?? [];
+    t1_need(count($src) === $r['sources']['new'] + $r['sources']['known'], 'Quellen am Projekt: ' . count($src) . ' statt ' . ($r['sources']['new'] + $r['sources']['known']));
+    t1_need(($row[(int) $f('dev_project_texts')] ?? []) !== [], 'Texte fehlen');
+
+    return 'Akt ' . $r['act'] . ', ' . count($src) . ' Quellen (' . $r['sources']['new'] . ' neu)';
 });
 
 // 12 · Pages render (list, project page with buttons, Fertigung project link → Entwicklung)

@@ -3,6 +3,7 @@
 namespace TaxmodDevelopment\WordPress;
 
 use Taxmod\WordPress\ModelDoor;
+use TaxmodDevelopment\Core\Project\DeviceSteps;
 use TaxmodDevelopment\Core\Structure;
 
 /**
@@ -47,6 +48,8 @@ final class TopicTestSteps
 
         $rows = $ids === [] ? [] : $door->valuesOf(array_values(array_unique($ids)));
 
+        $device = $this->deviceSteps(array_values(array_unique(array_map('intval', $things))), $nodeOf, $door);
+
         foreach ($things as $lot => $thing) {
             $have = array_flip(array_map(static fn (array $s): string => mb_strtolower(trim((string) ($s['instruction'] ?? ''))), $steps[(int) $lot] ?? []));
 
@@ -61,9 +64,128 @@ final class TopicTestSteps
                     }
                 }
             }
+
+            foreach ($device[(int) $thing] ?? [] as $instruction) {
+                if (! isset($have[mb_strtolower($instruction)])) {
+                    $steps[(int) $lot][]               = ['instruction' => $instruction, 'firmware' => '', 'kind' => 'check'];
+                    $have[mb_strtolower($instruction)] = true;
+                }
+            }
         }
 
         return $steps;
+    }
+
+    /**
+     * The steps each device brings from its own data (Konzept §B4): its connections, slots, memory slots and onboard chips, found
+     * by the node each field points to. Batched: the devices, their parts, the names of what the parts choose, once each (CD-7).
+     *
+     * @param list<int>      $things
+     * @param array<int, int> $nodeOf
+     * @return array<int, list<string>> material → instructions
+     */
+    private function deviceSteps(array $things, array $nodeOf, ModelDoor $door): array
+    {
+        $s     = $this->structure;
+        $kinds = array_filter([
+            DeviceSteps::CONNECTION => [$s->id('device_connection'), $s->id('connection_interface'), $s->id('connection_count')],
+            DeviceSteps::SLOT       => [$s->id('device_slot'), $s->id('slot_bus'), $s->id('slot_count')],
+            DeviceSteps::MEMORY     => [$s->id('device_memory_slot'), $s->id('memory_kind'), $s->id('memory_count')],
+            DeviceSteps::ONBOARD    => [$s->id('device_onboard'), $s->id('onboard_function'), $s->id('onboard_chip')],
+        ], static fn (array $ids): bool => ! in_array(null, $ids, true));
+
+        if ($kinds === [] || $things === []) {
+            return [];
+        }
+
+        $byTarget = [];
+
+        foreach ($kinds as $kind => $ids) {
+            $byTarget[(int) $ids[0]] = $kind;
+        }
+
+        $rows   = $door->valuesOf($things);
+        $held   = [];
+        $fields = [];
+
+        foreach ($things as $thing) {
+            $node = (int) ($nodeOf[$thing] ?? 0);
+
+            foreach ($node > 0 ? ($fields[$node] ??= $door->fields($node)) : [] as $field => $meta) {
+                $kind = $byTarget[(int) $meta['target']] ?? null;
+
+                if ($kind !== null) {
+                    foreach ($rows[$thing][$field] ?? [] as $part) {
+                        $held[$thing][] = [$kind, (int) $part];
+                    }
+                }
+            }
+        }
+
+        $partIds = array_merge([], ...array_map(static fn (array $l): array => array_column($l, 1), array_values($held)));
+        $parts   = $partIds === [] ? [] : $door->valuesOf($partIds);
+        $chosen  = [];
+
+        foreach ($held as $list) {
+            foreach ($list as [$kind, $part]) {
+                $chosen[] = (int) ($parts[$part][(int) $kinds[$kind][1]][0] ?? 0);
+            }
+        }
+
+        $names = $this->namesOf(array_values(array_unique(array_filter($chosen))), $door);
+        $out   = [];
+
+        foreach ($held as $thing => $list) {
+            $lines = [];
+
+            foreach ($list as [$kind, $part]) {
+                $row    = $parts[$part] ?? [];
+                $choice = (int) ($row[(int) $kinds[$kind][1]][0] ?? 0);
+                $third  = trim((string) ($row[(int) $kinds[$kind][2]][0] ?? ''));
+                $lines[] = $kind === DeviceSteps::ONBOARD
+                    ? ['kind' => $kind, 'name' => $names[$choice] ?? '', 'chip' => $third]
+                    : ['kind' => $kind, 'name' => $names[$choice] ?? '', 'count' => (int) $third];
+            }
+
+            $out[$thing] = DeviceSteps::of($lines);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Names of what a part chooses: a record (Schnittstelle, Bus) by its label, a node (Onboard-Funktion, Modulart) by its name.
+     *
+     * @param list<int> $ids
+     * @return array<int, string>
+     */
+    private function namesOf(array $ids, ModelDoor $door): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $label = (int) $this->structure->id('label');
+        $out   = [];
+
+        foreach ($door->firstValuesOf($ids, [$label]) as $id => $row) {
+            if (trim((string) ($row[$label] ?? '')) !== '') {
+                $out[(int) $id] = trim((string) $row[$label]);
+            }
+        }
+
+        $nodes = array_values(array_diff($ids, array_keys($out)));
+
+        foreach ($nodes === [] ? [] : $door->pathsOf($nodes) as $node => $path) {
+            $parent = count($path) > 1 ? (int) $path[count($path) - 2] : 0;
+            $name   = $parent > 0 ? ($door->children($parent)[(int) $node] ?? '') : '';
+
+            if ($name !== '') {
+                $out[(int) $node] = $name;
+            }
+        }
+
+        return $out;
     }
 
     /**

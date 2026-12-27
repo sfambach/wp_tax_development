@@ -7,6 +7,7 @@ use TaxmodDevelopment\Core\Project\SectionReader;
 use TaxmodDevelopment\Core\Project\TextReader;
 use TaxmodDevelopment\Core\Project\TopicSource;
 use TaxmodDevelopment\Core\Structure;
+use TaxmodDevelopment\Core\Template\Conclusion;
 use TaxmodDevelopment\Core\Template\Outline;
 use TaxmodDevelopment\Core\Template\Renderer;
 
@@ -56,10 +57,16 @@ final class ProjectService
      *
      * @param array<string, string>                                $markup    section key → block markup the boundary owns
      * @param list<\TaxmodDevelopment\Core\Template\Revision> $revisions newest first, for the section `$revisionsKey`
+     * @param array<string, array{price?: ?float, minutes?: ?float}> $facts section key → facts of «Fazit»
      */
-    public function markup(int $project, array $markup = [], array $revisions = [], string $revisionsKey = ''): string
+    public function markup(int $project, array $markup = [], array $revisions = [], string $revisionsKey = '', array $facts = []): string
     {
         $texts = array_map(static fn (array $t): string => $t['text'], $this->texts($project));
+
+        // The «Fazit» of a board: the manufacturing's price and soldering time in the cells the project left empty.
+        foreach ($facts as $key => $fact) {
+            $texts[$key] = Conclusion::prefill((string) ($texts[$key] ?? ''), $fact['price'] ?? null, $fact['minutes'] ?? null);
+        }
 
         return (new Renderer())->render($this->outline($project), $texts, $markup, $revisions, $revisionsKey);
     }
