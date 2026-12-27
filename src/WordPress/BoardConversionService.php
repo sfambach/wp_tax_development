@@ -89,7 +89,20 @@ final class BoardConversionService
             throw new \DomainException(__('There is no conversion of this project to take back.', 'taxmod-development'));
         }
 
-        $this->door()->write([['op' => 'undo_act', 'act' => $act]]);
+        try {
+            $this->door()->write([['op' => 'undo_act', 'act' => $act]]);
+        } catch (\Throwable $refused) {
+            // The modeller refuses once plan or revision were worked on since: then the way back is by hand, and the button goes.
+            $this->forget($project);
+
+            throw new \DomainException(__('The build plan or its revision was changed since the conversion, so it cannot be taken back as a whole. Change the plan and the project by hand.', 'taxmod-development'), 0, $refused);
+        }
+
+        $this->forget($project);
+    }
+
+    private function forget(int $project): void
+    {
         $held = (array) get_option(self::OPTION, []);
         unset($held[$project]);
         update_option(self::OPTION, $held, false);
