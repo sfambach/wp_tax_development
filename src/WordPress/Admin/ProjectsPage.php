@@ -147,8 +147,11 @@ final class ProjectsPage
         return ListPage::button($label, add_query_arg(['action' => $action, 'projekt' => $project, '_wpnonce' => wp_create_nonce($action . $project)], admin_url('admin-post.php')), icon: $icon);
     }
 
-    /** «In Platine überführen» while the project has parts and no plan; its way back while the conversion may be undone. */
-    /** @return list<string> */
+    /**
+     * «In Platine überführen» while the project has parts and no plan; its way back while the conversion may be undone.
+     *
+     * @return list<string>
+     */
     private function boardButtons(int $project): array
     {
         $board = new \TaxmodDevelopment\WordPress\BoardConversionService(Plugin::structure());

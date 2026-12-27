@@ -86,6 +86,7 @@ final class ImportService
         $node  = $this->structure->id('source_entry');
         $site  = $this->structure->id('source_website');
         $field = $this->structure->id('project_sources');
+        $note  = $this->structure->id('source_note');
 
         if ($links === [] || $node === null || $site === null || $field === null) {
             return ['changes' => [], 'values' => [], 'new' => 0, 'known' => 0];
@@ -111,7 +112,9 @@ final class ImportService
                 $id = (string) $have[$url];
             } else {
                 $ref       = 'q' . $i++;
-                $changes[] = ['op' => 'create_record', 'ref' => $ref, 'node' => (string) $node, 'values' => [(string) $site => $url]];
+                // The link's words go into «Hinweis», so the entry keeps what the post called it.
+                $changes[] = ['op' => 'create_record', 'ref' => $ref, 'node' => (string) $node, 'values' => array_filter([(string) $site => $url,
+                    (string) ($note ?? '') => trim((string) $links[$url])], static fn (string $v, string $k): bool => $k !== '' && $v !== '', ARRAY_FILTER_USE_BOTH)];
                 $id        = '@' . $ref;
             }
 

@@ -84,7 +84,8 @@
         "onboard_function": 149000108710,
         "onboard_chip": 149000108711,
         "source_website": 149000108182,
-        "project_sources": 149000108186
+        "project_sources": 149000108186,
+        "source_note": 149000108185
     },
     "values": {
         "dev_form_text": 149000108487,
