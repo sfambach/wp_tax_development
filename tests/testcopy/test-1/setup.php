@@ -39,6 +39,25 @@ if ($have !== []) {
     exit(0);
 }
 
+// A copy taken before D-1838 went live, on which the plugin already offered roles-live.json (any admin page does): its dev_* roles
+// name ids the copy does not have yet. Only on a test copy: take those back, so act B1 below sets them from its own refs.
+$stored = (array) get_option('taxmod_roles', []);
+$taken  = 0;
+
+foreach (['nodes', 'fields', 'values'] as $group) {
+    foreach ((array) ($live[$group] ?? []) as $key => $id) {
+        if (str_starts_with((string) $key, 'dev_') && (int) ($stored[$group][$key] ?? 0) === (int) $id) {
+            unset($stored[$group][$key]);
+            $taken++;
+        }
+    }
+}
+
+if ($taken > 0) {
+    update_option('taxmod_roles', $stored, true);
+    $done('Live-Rollen der Kopie zurückgenommen', ['taken' => $taken]);
+}
+
 // 1 · Act B1
 $b1 = json_decode((string) file_get_contents($dir . '/akt-b1.json'), true);
 $probe = $run($b1['changes'], true);

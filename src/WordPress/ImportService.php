@@ -48,13 +48,13 @@ final class ImportService
                 }
 
                 $text = ($part['heading'] !== '' && $block === HeadingMap::LEFTOVER ? $part['heading'] . "\n\n" : '') . $part['text'];
-                $ref  = 't' . $post . '_' . $i;
-                $changes[] = ['op' => 'create_record', 'ref' => $ref, 'node' => (string) $this->structure->id('dev_section_text'), 'values' => array_filter([
+                // «Abschnittstexte» is a composition: each text is a new part of the project (a non-numeric key adds one).
+                $changes['t' . $post . '_' . $i] = array_filter([
                     (string) $this->structure->id('dev_text_block')    => (string) $blocks[$block],
                     (string) $this->structure->id('dev_text_text')     => $text,
                     (string) $this->structure->id('dev_text_checksum') => Checksum::of($text),
                     (string) $this->structure->id('dev_text_images')   => $part['images'] === [] ? '' : ['values' => array_map('strval', $part['images'])],
-                ], static fn ($v): bool => $v !== '')];
+                ], static fn ($v): bool => $v !== '');
             }
 
             $report[] = ['post' => $post, 'title' => get_the_title($post), 'parts' => $parts, 'sources' => count($found)];
@@ -65,11 +65,8 @@ final class ImportService
         $sources = $this->sources($links, $row);
 
         if (! $dryRun && ($changes !== [] || $sources['changes'] !== []) && $missing === []) {
-            $field  = (string) $this->structure->id('dev_project_texts');
-            $now    = array_map('strval', $row[(int) $field] ?? []);
-            $refs   = array_map(static fn (array $c): string => '@' . $c['ref'], $changes);
-            $values = [$field => ['values' => [...$now, ...$refs]]] + $sources['values'];
-            $answer = $this->door()->write([...$changes, ...$sources['changes'], ['op' => 'set_values', 'record' => (string) $project, 'values' => $values]]);
+            $values = ($changes === [] ? [] : [(string) $this->structure->id('dev_project_texts') => $changes]) + $sources['values'];
+            $answer = $this->door()->write([...$sources['changes'], ['op' => 'set_values', 'record' => (string) $project, 'values' => $values]]);
             $act    = (int) ($answer['act'] ?? 0);
         }
 

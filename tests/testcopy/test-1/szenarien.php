@@ -279,7 +279,7 @@ $scenario('S3', 'Zusammenstellung → «In Platine überführen» und zurück', 
     $parts = [];
 
     foreach (array_slice($mat, 0, 2) as $i => $m) {
-        $parts['n' . $i] = ['8264' => (string) $m, '3633' => 'U' . ($i + 1)];
+        $parts['n' . $i] = ['8264' => (string) $m, '3633' => ['values' => ['U' . ($i + 1)]]];
     }
 
     $p   = $project('Zusammenstellung Platine', 'Zusammenstellung', [$f('dev_project_parts') => $parts]);

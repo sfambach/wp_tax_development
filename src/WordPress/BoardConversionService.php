@@ -114,7 +114,8 @@ final class BoardConversionService
                 continue;
             }
 
-            if ($meta['kind'] === 'composition') {
+            // A composition of a simple type holds values; only one of a node holds parts of its own.
+            if ($meta['kind'] === 'composition' && $meta['type'] === null) {
                 $inner = [];
 
                 foreach (array_map('intval', $values) as $i => $child) {
@@ -123,7 +124,8 @@ final class BoardConversionService
 
                 $out[(string) $field] = $inner;
             } else {
-                $out[(string) $field] = count($values) === 1 ? (string) $values[0] : ['values' => array_map('strval', $values)];
+                // A field taking several wants a list, also of one; a field taking one its text.
+                $out[(string) $field] = str_ends_with((string) $meta['multiplicity'], '*') ? ['values' => array_map('strval', $values)] : (string) $values[0];
             }
         }
 
