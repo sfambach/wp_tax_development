@@ -20,7 +20,7 @@ final class Structure
     ];
 
     public const FIELDS = [
-        'label', 'description', 'images', 'project_boards', 'board_revisions', 'dev_medium_address', 'dev_medium_caption',
+        'label', 'description', 'images', 'project_boards', 'board_revisions', 'revision_positions', 'dev_medium_address', 'dev_medium_caption',
         'dev_project_type_of', 'dev_project_device', 'dev_project_parts', 'dev_project_motivation', 'dev_project_texts', 'dev_project_predecessor', 'dev_project_preview', 'dev_project_posts',
         'dev_type_name', 'dev_type_title_prefix', 'dev_type_intro', 'dev_type_outline', 'dev_type_steps', 'dev_type_conclusion',
         'dev_step_name', 'dev_step_required', 'dev_step_rule', 'dev_step_position',
@@ -31,6 +31,14 @@ final class Structure
         'dev_topic_applies', 'dev_topic_sections', 'dev_topic_test_steps', 'dev_topic_required_values', 'dev_topic_title_prefix',
         'dev_revision_released', 'dev_revision_released_at',
     ];
+
+    /**
+     * Optional roles: without them only what they serve is left out. Konzept §B4: where a device keeps its connections, slots,
+     * memory slots and onboard chips (Mainboards, Erweiterungskarten); B7: the shared list of sources («Quellenverzeichnis»).
+     */
+    public const OPTIONAL_NODES  = ['device_connection', 'device_slot', 'device_memory_slot', 'device_onboard', 'source_entry'];
+    public const OPTIONAL_FIELDS = ['connection_interface', 'connection_count', 'slot_bus', 'slot_count', 'memory_kind', 'memory_count', 'onboard_function', 'onboard_chip',
+        'source_website', 'project_sources'];
 
     /** The choices of «Art» of a section (and «Form» of a building block) → the renderer's form. */
     public const FORMS = [
@@ -57,7 +65,7 @@ final class Structure
     /** @return array<string, list<string>> group → role names, as `taxmod_roles` wants them */
     public static function declared(): array
     {
-        return ['nodes' => self::NODES, 'fields' => self::FIELDS, 'values' => [...array_keys(self::FORMS), ...array_keys(self::SOURCES)]];
+        return ['nodes' => [...self::NODES, ...self::OPTIONAL_NODES], 'fields' => [...self::FIELDS, ...self::OPTIONAL_FIELDS], 'values' => [...array_keys(self::FORMS), ...array_keys(self::SOURCES)]];
     }
 
     /** Where a chosen «Datenquelle» takes the data from; none chosen is the project. */

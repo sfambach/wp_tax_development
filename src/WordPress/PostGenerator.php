@@ -28,7 +28,7 @@ final class PostGenerator
     public function generate(int $project, string $title, array $data = ['markup' => [], 'revisions' => [], 'key' => ''], bool $dryRun = true): array
     {
         $missing = $this->projects->missing($project);
-        $content = $this->projects->markup($project, $data['markup'], $data['revisions'], $data['key']);
+        $content = $this->projects->markup($project, $data['markup'], $data['revisions'], $data['key'], $data['facts'] ?? []);
 
         if ($dryRun || $missing !== []) {
             return ['post' => 0, 'missing' => $missing, 'dry_run' => true, 'content' => $content];

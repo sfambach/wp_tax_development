@@ -20,6 +20,8 @@ final class ProjectActions
         add_action('admin_post_' . ProjectsPage::PREVIEW_POST, ListPage::acting([self::class, 'previewPost']));
         add_action('admin_post_' . ProjectsPage::SHOW, [self::class, 'show']);
         add_action('admin_post_' . ProjectsPage::SUCCESSOR, ListPage::acting([self::class, 'successor']));
+        add_action('admin_post_' . ProjectsPage::TO_BOARD, ListPage::acting([self::class, 'toBoard']));
+        add_action('admin_post_' . ProjectsPage::TO_BOARD_UNDO, ListPage::acting([self::class, 'toBoardUndo']));
     }
 
     public static function generate(): string
@@ -57,7 +59,7 @@ final class ProjectActions
     {
         $data = self::data($s, $project);
 
-        return (new ProjectService($s, new ThemeTopicSource($s)))->markup($project, $data['markup'], $data['revisions'], $data['key']);
+        return (new ProjectService($s, new ThemeTopicSource($s)))->markup($project, $data['markup'], $data['revisions'], $data['key'], $data['facts']);
     }
 
     public static function successor(): string
@@ -67,6 +69,23 @@ final class ProjectActions
         $next    = (new \TaxmodDevelopment\WordPress\SuccessorService($s))->create($project);
 
         return ProjectsPage::url(['projekt' => $next['project'], 'ansicht' => 'bearbeiten']);
+    }
+
+    /** «In Platine überführen»: back on the project, which now shows its first revision. */
+    public static function toBoard(): string
+    {
+        $project = self::project(ProjectsPage::TO_BOARD);
+        (new \TaxmodDevelopment\WordPress\BoardConversionService(Plugin::structure()))->convert($project);
+
+        return ProjectsPage::url(['projekt' => $project]);
+    }
+
+    public static function toBoardUndo(): string
+    {
+        $project = self::project(ProjectsPage::TO_BOARD_UNDO);
+        (new \TaxmodDevelopment\WordPress\BoardConversionService(Plugin::structure()))->undo($project);
+
+        return ProjectsPage::url(['projekt' => $project]);
     }
 
     /** The post as it would be, in the theme's styles, without a post (noindex, signed-in only). */
@@ -117,19 +136,20 @@ final class ProjectActions
      * The blocks the boundary owns, per data section, after its building block's «Datenquelle» (§7: data are never copied):
      * the project, its device, or its revisions — the newest released one open, the older ones folded.
      *
-     * @return array{markup: array<string, string>, revisions: list<\TaxmodDevelopment\Core\Template\Revision>, key: string}
+     * @return array{markup: array<string, string>, revisions: list<\TaxmodDevelopment\Core\Template\Revision>, key: string, facts: array<string, array{price: ?float, minutes: ?float}>}
      */
     public static function data(Structure $s, int $project): array
     {
         $door     = ModelDoor::shared();
-        $sections = array_values(array_filter((new ProjectService($s, new ThemeTopicSource($s)))->outline($project)->sections, static fn ($x): bool => $x->form === 'data'));
+        $outline  = (new ProjectService($s, new ThemeTopicSource($s)))->outline($project)->sections;
+        $sections = array_values(array_filter($outline, static fn ($x): bool => $x->form === 'data'));
         $blocks   = array_values(array_filter(array_map(static fn ($x): int => str_starts_with($x->key, 'b') ? (int) substr($x->key, 1) : 0, $sections)));
         $source   = (int) $s->id('dev_block_source');
         $sources  = $blocks === [] ? [] : $door->firstValuesOf($blocks, [$source]);
         $row      = $door->valuesOf([$project])[$project] ?? [];
         $device   = (int) ($row[(int) $s->id('dev_project_device')][0] ?? 0);
         $record   = static fn (int $id): string => '<!-- wp:taxmod/record {"record":' . $id . '} /-->';
-        $out      = ['markup' => [], 'revisions' => [], 'key' => ''];
+        $out      = ['markup' => [], 'revisions' => [], 'key' => '', 'facts' => []];
 
         foreach ($sections as $section) {
             $block = str_starts_with($section->key, 'b') ? (int) substr($section->key, 1) : 0;
@@ -145,7 +165,43 @@ final class ProjectActions
             }
         }
 
+        $out['facts'] = self::facts($s, $project, $outline);
+
         return $out;
+    }
+
+    /**
+     * Konzept «Bei Platinen füllt die Fertigung Preis je Stück und Lötdauer vor»: the «Fazit» table gets the manufacturing's facts
+     * of the newest revision that was completed (`taxmod_mf_revision_facts`).
+     *
+     * @param list<\TaxmodDevelopment\Core\Template\Section> $outline
+     * @return array<string, array{price: ?float, minutes: ?float}>
+     */
+    private static function facts(Structure $s, int $project, array $outline): array
+    {
+        $fazit = array_values(array_filter($outline, static fn ($x): bool => $x->form === 'table' && mb_strtolower(trim($x->heading)) === 'fazit'));
+
+        if ($fazit === [] || ! has_filter('taxmod_mf_revision_facts')) {
+            return [];
+        }
+
+        $door   = ModelDoor::shared();
+        $boards = array_map('intval', ($door->valuesOf([$project])[$project] ?? [])[(int) $s->id('project_boards')] ?? []);
+        $revs   = [];
+
+        foreach ($boards === [] ? [] : $door->valuesOf($boards) as $values) {
+            array_push($revs, ...array_map('intval', $values[(int) $s->id('board_revisions')] ?? []));
+        }
+
+        foreach (array_reverse($revs) as $revision) {
+            $fact = apply_filters('taxmod_mf_revision_facts', null, $revision);
+
+            if (is_array($fact) && (($fact['price'] ?? null) !== null || ($fact['minutes'] ?? null) !== null)) {
+                return [$fazit[0]->key => ['price' => $fact['price'] ?? null, 'minutes' => $fact['minutes'] ?? null]];
+            }
+        }
+
+        return [];
     }
 
     /** @return array<string, string> section key → block markup (the older form, for the editor sidebar) */

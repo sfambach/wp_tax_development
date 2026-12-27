@@ -12,7 +12,12 @@
         "dev_building_block": 149000112359,
         "dev_workflow_step": 149000112360,
         "dev_project_type": 149000112361,
-        "dev_section_text": 149000112362
+        "dev_section_text": 149000112362,
+        "device_connection": 149000108721,
+        "device_slot": 149000107689,
+        "device_memory_slot": 149000108722,
+        "device_onboard": 149000108723,
+        "source_entry": 149000108211
     },
     "fields": {
         "description": 149000107372,
@@ -68,7 +73,18 @@
         "dev_project_predecessor": 149000112500,
         "dev_project_preview": 149000112501,
         "dev_revision_released": 149000112502,
-        "dev_revision_released_at": 149000112503
+        "dev_revision_released_at": 149000112503,
+        "revision_positions": 149000107280,
+        "connection_interface": 149000108705,
+        "connection_count": 149000108706,
+        "slot_bus": 149000107990,
+        "slot_count": 149000107755,
+        "memory_kind": 149000108708,
+        "memory_count": 149000108709,
+        "onboard_function": 149000108710,
+        "onboard_chip": 149000108711,
+        "source_website": 149000108182,
+        "project_sources": 149000108186
     },
     "values": {
         "dev_form_text": 149000108487,

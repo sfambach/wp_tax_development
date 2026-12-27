@@ -27,6 +27,8 @@ final class ProjectsPage
     public const SHOW = 'taxmod_dev_show';
 
     public const SUCCESSOR = 'taxmod_dev_successor';
+    public const TO_BOARD = 'taxmod_dev_to_board';
+    public const TO_BOARD_UNDO = 'taxmod_dev_to_board_undo';
 
     public function __construct(private readonly Structure $structure)
     {
@@ -110,6 +112,7 @@ final class ProjectsPage
             $this->postButton(self::GENERATE, $project, __('Generate post', 'taxmod-development'), 'media-document', $missing === [] ? '' : __('Required sections are empty.', 'taxmod-development')),
             $this->postButton(self::PREVIEW_POST, $project, __('Create preview post', 'taxmod-development'), 'megaphone'),
             $this->postButton(self::SUCCESSOR, $project, __('Create successor project', 'taxmod-development'), 'controls-forward'),
+            ...$this->boardButtons($project),
         ]]);
         $details = $edit
             ? (string) apply_filters(\Taxmod\WordPress\Plugin::RECORD_EDITOR_FILTER, '', $project, self::url(['projekt' => $project]), [], [])
@@ -142,5 +145,18 @@ final class ProjectsPage
         }
 
         return ListPage::button($label, add_query_arg(['action' => $action, 'projekt' => $project, '_wpnonce' => wp_create_nonce($action . $project)], admin_url('admin-post.php')), icon: $icon);
+    }
+
+    /** «In Platine überführen» while the project has parts and no plan; its way back while the conversion may be undone. */
+    /** @return list<string> */
+    private function boardButtons(int $project): array
+    {
+        $board = new \TaxmodDevelopment\WordPress\BoardConversionService(Plugin::structure());
+
+        if ($board->actOf($project) > 0) {
+            return [$this->postButton(self::TO_BOARD_UNDO, $project, __('Take back the conversion to a board', 'taxmod-development'), ListPage::ICON_UNDO)];
+        }
+
+        return $board->possible($project) ? [$this->postButton(self::TO_BOARD, $project, __('Turn into a board', 'taxmod-development'), 'admin-generic')] : [];
     }
 }

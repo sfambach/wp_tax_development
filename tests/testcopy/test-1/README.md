@@ -24,3 +24,8 @@ Output lines are German on purpose: the results go straight into the review list
 
 ## Scenarios
 S11 release transition · S1 new board · S7 revision 2 folded · S5 checksums / hand edit · S6 preview to trash · S2 topic test steps for the stock · S4 find · S3 compilation → board (known gap) · S7b successor project · S9 import B7 dry run on five old posts · S12 pages and project link · S10 way back (undo_act of every test act). Status per scenario: ok · Befund (product) · Testfehler (script).
+
+## Test 2 (after D-1838 went live)
+A copy taken after 26.12.2026 already holds act B1 and the data job. `setup.php` then only offers the live roles from
+`roles-live.json` and stops. New scenarios: S3 (board conversion and its way back), S13 (test steps from a device's data),
+S14 (Fazit facts from Fertigung), S9b (B7 written once, with sources). Needs Fertigung with `taxmod_mf_revision_facts`.
