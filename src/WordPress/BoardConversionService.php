@@ -118,8 +118,11 @@ final class BoardConversionService
             if ($meta['kind'] === 'composition' && $meta['type'] === null) {
                 $inner = [];
 
+                // A field taking one part gets it made with its record (a unit value): key "0" fills that one, any other adds one.
+                $one = ! str_ends_with((string) $meta['multiplicity'], '*');
+
                 foreach (array_map('intval', $values) as $i => $child) {
-                    $inner['p' . $i] = $this->copy($child, (int) $meta['target']);
+                    $inner[$one && $i === 0 ? '0' : 'p' . $i] = $this->copy($child, (int) $meta['target']);
                 }
 
                 $out[(string) $field] = $inner;
