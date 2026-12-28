@@ -72,9 +72,9 @@ final class ProjectsPage
 
     private function list(): string
     {
-        return Screen::list(__('Projects', 'taxmod-development'), [[
-            'html' => (new ProjectList($this->structure))->html(self::made(), ['page' => 'taxmod-lager-modul', 'module' => Plugin::PAGE]),
-        ]], version: TAXMOD_DEVELOPMENT_VERSION, plugin: 'Taxmod Development');
+        $list = (new ProjectList($this->structure))->parts(self::made(), ['page' => 'taxmod-lager-modul', 'module' => Plugin::PAGE]);
+
+        return Screen::list(__('Projects', 'taxmod-development'), [['kinds' => __('Projects', 'taxmod-development')] + $list], version: TAXMOD_DEVELOPMENT_VERSION, plugin: 'Taxmod Development');
     }
 
     private function project(int $project): string

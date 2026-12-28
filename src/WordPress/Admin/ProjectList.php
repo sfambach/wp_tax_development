@@ -40,7 +40,12 @@ final class ProjectList
      *        what the manufacturing shows of each project, or null without it
      * @param array<string, string> $page the query naming the page the list stands on (page, module)
      */
-    public function html(?array $made, array $page): string
+    /**
+     * The list's parts for {@see \Taxmod\WordPress\Admin\Screen::list()}: `count` the projects shown, `bar` and `table` escaped HTML.
+     *
+     * @return array{count: int, bar: string, table: string}
+     */
+    public function parts(?array $made, array $page): array
     {
         $door     = ModelDoor::shared();
         $label    = (int) $this->structure->id('label');
@@ -106,8 +111,11 @@ final class ProjectList
         ]), __('Search', 'taxmod-development'));
         $buttons = $this->createDialog($types) . ($made === null ? '' : (string) $made['create']) . ListPage::filterToggle() . ListPage::columnMenu(self::LIST_ID, $view, $url());
 
-        return Bar::list($count, $filters, $search, false, $buttons, $paged['pages'])
-            . Table::list(ListPage::heads($view, $url), $body, ListPage::filterRow(self::SEARCH_FORM, $view), $paged['complete'], '10.5em');
+        return [
+            'count' => $paged['total'],
+            'bar'   => Bar::list($count, $filters, $search, false, $buttons, $paged['pages']),
+            'table' => Table::list(ListPage::heads($view, $url), $body, ListPage::filterRow(self::SEARCH_FORM, $view), $paged['complete'], '10.5em'),
+        ];
     }
 
     /** The project types by id → name, by name. @return array<int, string> */
