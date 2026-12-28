@@ -14,7 +14,6 @@ final class BoardConversionService
 {
     public const TYPE_FROM = 'Zusammenstellung';
     public const TYPE_TO   = 'Platine entwickeln';
-    private const OPTION   = 'taxmod_dev_board_conversions';
 
     public function __construct(private readonly Structure $structure, private readonly ?ModelDoor $door = null)
     {
@@ -65,19 +64,39 @@ final class BoardConversionService
 
         $act = (int) ($answer['act'] ?? 0);
 
-        if ($act > 0) {
-            $held           = (array) get_option(self::OPTION, []);
-            $held[$project] = $act;
-            update_option(self::OPTION, $held, false);
-        }
-
         return ['board' => (int) ($answer['refs']['b'] ?? 0), 'revision' => (int) ($answer['refs']['r'] ?? 0), 'act' => $act, 'positions' => count($lines)];
     }
 
-    /** The act of the project's conversion while it may still be taken back, else 0. */
+    /**
+     * The act of the project's conversion, read from the modeller's changelog (D-1611: a way back is never kept in an option): its
+     * only plan, that plan's only revision and every position of it were created in one act. 0 when the project shows none.
+     */
     public function actOf(int $project): int
     {
-        return (int) (((array) get_option(self::OPTION, []))[$project] ?? 0);
+        $door   = $this->door();
+        $boards = array_map('intval', ($door->valuesOf([$project])[$project] ?? [])[$this->field('project_boards')] ?? []);
+
+        if (count($boards) !== 1) {
+            return 0;
+        }
+
+        $revisions = array_map('intval', ($door->valuesOf($boards)[$boards[0]] ?? [])[$this->field('board_revisions')] ?? []);
+
+        if (count($revisions) !== 1) {
+            return 0;
+        }
+
+        $positions = array_map('intval', ($door->valuesOf($revisions)[$revisions[0]] ?? [])[$this->field('revision_positions')] ?? []);
+        $records   = [$boards[0], $revisions[0], ...$positions];
+        $acts      = ModelDoor::createdInAct($records);
+
+        if ($positions === [] || count($acts) !== count($records)) {
+            return 0;
+        }
+
+        $act = array_unique(array_values($acts));
+
+        return count($act) === 1 ? (int) $act[0] : 0;
     }
 
     /** Way back: undo the conversion's act; the parts list returns to the project, plan and revision go. */
@@ -92,20 +111,9 @@ final class BoardConversionService
         try {
             $this->door()->write([['op' => 'undo_act', 'act' => $act]]);
         } catch (\Throwable $refused) {
-            // The modeller refuses once plan or revision were worked on since: then the way back is by hand, and the button goes.
-            $this->forget($project);
-
+            // The modeller refuses once plan or revision were worked on since: then the way back is by hand.
             throw new \DomainException(__('The build plan or its revision was changed since the conversion, so it cannot be taken back as a whole. Change the plan and the project by hand.', 'taxmod-development'), 0, $refused);
         }
-
-        $this->forget($project);
-    }
-
-    private function forget(int $project): void
-    {
-        $held = (array) get_option(self::OPTION, []);
-        unset($held[$project]);
-        update_option(self::OPTION, $held, false);
     }
 
     /**

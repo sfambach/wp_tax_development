@@ -337,7 +337,7 @@ $scenario('S14', 'Fazit vorbelegt aus der Fertigung (Preis je Stück, Lötdauer)
     add_filter('taxmod_mf_revision_facts', $fake, 99);
 
     try {
-        $c = (string) $generate($ctx['p1'], true)['content'];
+        $c = str_replace("\u{00A0}", ' ', (string) $generate($ctx['p1'], true)['content']);
     } finally {
         remove_filter('taxmod_mf_revision_facts', $fake, 99);
     }

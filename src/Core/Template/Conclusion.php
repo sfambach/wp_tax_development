@@ -4,8 +4,7 @@ namespace TaxmodDevelopment\Core\Template;
 
 /**
  * Konzept «Fazit = Tabelle mit festen Zeilen»: for a board the manufacturing fills in the price per piece and the soldering time
- * of the last completion. Only empty cells are filled: a value the project holds always wins. Euros with two decimals and a
- * comma (D-1715).
+ * of the last completion. Only empty cells are filled: a value the project holds always wins.
  */
 final class Conclusion
 {
@@ -13,13 +12,13 @@ final class Conclusion
     public const MINUTES = 'Lötdauer je Stück';
     private const HEAD   = 'Punkt | Ergebnis';
 
-    /** The table text of «Fazit» with the facts in their rows; the text itself when there is nothing to add. */
-    public static function prefill(string $text, ?float $price, ?float $minutes): string
+    /**
+     * The table text of «Fazit» with the facts in their rows; the text itself when there is nothing to add. The facts come shown
+     * already (the modeller's formatters: money, number), so this class only places them.
+     */
+    public static function prefill(string $text, ?string $price, ?string $minutes): string
     {
-        $facts = array_filter([
-            self::PRICE   => $price === null ? null : number_format($price, 2, ',', '.') . ' €',
-            self::MINUTES => $minutes === null ? null : number_format($minutes, 0, ',', '.') . ' min',
-        ], static fn (?string $v): bool => $v !== null);
+        $facts = array_filter([self::PRICE => $price, self::MINUTES => $minutes], static fn (?string $v): bool => $v !== null && trim($v) !== '');
 
         if ($facts === []) {
             return $text;
