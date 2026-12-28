@@ -107,6 +107,7 @@ final class Plugin
     public static function pages(mixed $pages): array
     {
         $pages   = is_array($pages) ? $pages : [];
+        // Stefan 28.12.2026: «Entwicklung › Projekte» — the one project list; the manufacturing keeps no list of projects of its own.
         $pages[] = [
             'slug'       => self::PAGE,
             'label'      => __('Projects', 'taxmod-development'),

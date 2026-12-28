@@ -22,6 +22,35 @@ final class ProjectActions
         add_action('admin_post_' . ProjectsPage::SUCCESSOR, ListPage::acting([self::class, 'successor']));
         add_action('admin_post_' . ProjectsPage::TO_BOARD, ListPage::acting([self::class, 'toBoard']));
         add_action('admin_post_' . ProjectsPage::TO_BOARD_UNDO, ListPage::acting([self::class, 'toBoardUndo']));
+        add_action('admin_post_' . ProjectList::CREATE, ListPage::acting([self::class, 'create']));
+    }
+
+    /** «+ Neues Projekt»: the project with its name and type in one act, then its page opens to be filled in. */
+    public static function create(): string
+    {
+        if (! current_user_can(DevelopmentRights::DEVELOP)) {
+            ListPage::fail(__('You may not do this.', 'taxmod-development'), ProjectsPage::url());
+        }
+
+        check_admin_referer(ProjectList::CREATE);
+        $s    = Plugin::structure();
+        $name = trim(sanitize_text_field(wp_unslash((string) ($_POST['name'] ?? ''))));
+        $type = absint($_POST['type'] ?? 0);
+
+        if ($name === '') {
+            throw new \DomainException(__('Give the project a name.', 'taxmod-development'));
+        }
+
+        $values = [(string) $s->id('label') => $name];
+
+        if ($type > 0 && isset((new ProjectList($s))->types()[$type])) {
+            $values[(string) $s->id('dev_project_type_of')] = (string) $type;
+        }
+
+        $answer  = ModelDoor::shared()->write([['op' => 'create_record', 'ref' => 'p', 'node' => (string) $s->id('project'), 'values' => $values]]);
+        $project = (int) ($answer['refs']['p'] ?? 0);
+
+        return $project > 0 ? ProjectsPage::url(['projekt' => $project, 'ansicht' => 'bearbeiten']) : ProjectsPage::url();
     }
 
     public static function generate(): string

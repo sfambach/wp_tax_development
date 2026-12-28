@@ -39,12 +39,27 @@ final class ProjectsPage
         return add_query_arg(['page' => 'taxmod-lager-modul', 'module' => Plugin::PAGE] + $args, admin_url('admin.php'));
     }
 
+    /**
+     * Stefan 28.12.2026 (projects belong to «Entwicklung»): what the manufacturing shows of projects — containers, their content,
+     * revisions, open orders, «Neuer Auftrag» — asked once (`taxmod_mf_projects_parts`, Fertigung ≥ the release that has it); null
+     * without it.
+     *
+     * @param list<int> $projects
+     * @return array<string, mixed>|null
+     */
+    public static function made(array $projects = []): ?array
+    {
+        $made = apply_filters('taxmod_mf_projects_parts', null, $projects);
+
+        return is_array($made) && isset($made['columns'], $made['rows']) ? $made : null;
+    }
+
     public function render(): string
     {
         $missing = $this->structure->missing();
 
         if ($missing !== []) {
-            return Screen::list(__('Development › Projects', 'taxmod-development'), [[
+            return Screen::list(__('Projects', 'taxmod-development'), [[
                 'title' => __('Model not ready', 'taxmod-development'),
                 'html'  => '<p>' . esc_html__('The model does not name these parts yet:', 'taxmod-development') . ' ' . esc_html(implode(', ', $missing)) . '</p>',
             ]], version: TAXMOD_DEVELOPMENT_VERSION, plugin: 'Taxmod Development');
@@ -57,29 +72,8 @@ final class ProjectsPage
 
     private function list(): string
     {
-        $door     = ModelDoor::shared();
-        $node     = (int) $this->structure->id('project');
-        $label    = (int) $this->structure->id('label');
-        $typeOf   = (int) $this->structure->id('dev_project_type_of');
-        $records  = array_map('intval', array_keys($door->records($node)));
-        $names    = $door->firstValuesOf($records, [$label, $typeOf]);
-        $types    = array_values(array_unique(array_filter(array_map(static fn (array $r): int => (int) ($r[$typeOf] ?? 0), $names))));
-        $typeName = $types === [] ? [] : $door->firstValuesOf($types, [(int) $this->structure->id('dev_type_name')]);
-        $rows     = [];
-
-        foreach ($records as $record) {
-            $type   = (int) ($names[$record][$typeOf] ?? 0);
-            $rows[] = [
-                '<a href="' . esc_url(self::url(['projekt' => $record])) . '">' . esc_html((string) ($names[$record][$label] ?? '#' . $record)) . '</a>',
-                esc_html((string) ($typeName[$type][(int) $this->structure->id('dev_type_name')] ?? '')),
-            ];
-        }
-
-        usort($rows, static fn (array $a, array $b): int => strcasecmp(wp_strip_all_tags($a[0]), wp_strip_all_tags($b[0])));
-
-        return Screen::list(__('Development › Projects', 'taxmod-development'), [[
-            'title' => sprintf(/* translators: %d: number of projects */ __('Projects (%d)', 'taxmod-development'), count($rows)),
-            'html'  => Table::plain([[__('Project', 'taxmod-development')], [__('Project type', 'taxmod-development')]], $rows, __('No projects yet.', 'taxmod-development')),
+        return Screen::list(__('Projects', 'taxmod-development'), [[
+            'html' => (new ProjectList($this->structure))->html(self::made(), ['page' => 'taxmod-lager-modul', 'module' => Plugin::PAGE]),
         ]], version: TAXMOD_DEVELOPMENT_VERSION, plugin: 'Taxmod Development');
     }
 
@@ -106,6 +100,12 @@ final class ProjectsPage
         }
 
         $missing = $outline->missing(array_map(static fn (array $t): string => $t['text'], $texts));
+        // The manufacturing's part of the project: its page (boxes, orders) and its revisions; the revision pages stay there.
+        $parts   = apply_filters('taxmod_mf_project_parts', null, $project);
+        // Stefan 28.12.2026 («im Projekt selbst sagen, das möchte ich jetzt fertigen»): «Fertigen» chooses the revision in the
+        // manufacturing's own dialog of a new order — one toolbar with the project's other steps.
+        $made    = $edit ? [] : (array) (self::made([$project])['rows'][$project] ?? []);
+        $build   = (string) ($made['build'] ?? '');
         $bar     = Bar::buttons([[
             ListPage::button(__('Edit', 'taxmod-development'), self::url(['projekt' => $project, 'ansicht' => 'bearbeiten']), icon: 'edit'),
             ListPage::button(__('Preview', 'taxmod-development'), add_query_arg(['action' => self::SHOW, 'projekt' => $project, '_wpnonce' => wp_create_nonce(self::SHOW . $project)], admin_url('admin-post.php')), attributes: ['target' => '_blank'], icon: 'visibility'),
@@ -113,28 +113,30 @@ final class ProjectsPage
             $this->postButton(self::PREVIEW_POST, $project, __('Create preview post', 'taxmod-development'), 'megaphone'),
             $this->postButton(self::SUCCESSOR, $project, __('Create successor project', 'taxmod-development'), 'controls-forward'),
             ...$this->boardButtons($project),
+            $build,
+            ...array_map('strval', (array) ($made['jumps'] ?? [])),
+            // Without the manufacturing's sections here, its own project page still holds boxes and orders.
+            is_array($parts) && ! $edit && ! isset($made['sections']) ? ListPage::button(__('Manufacturing (boxes, orders)', 'taxmod-development'), (string) ($parts['url'] ?? ''), icon: 'hammer') : '',
         ]]);
         $details = $edit
             ? (string) apply_filters(\Taxmod\WordPress\Plugin::RECORD_EDITOR_FILTER, '', $project, self::url(['projekt' => $project]), [], [])
             : Table::plain([[__('Section', 'taxmod-development')], [__('Form', 'taxmod-development')], [__('Required', 'taxmod-development')], [__('State', 'taxmod-development')]], $rows, __('The project has no outline yet: choose a project type.', 'taxmod-development'));
 
-        // The revision pages stay in the manufacturing; the project shows its plans and revisions and links there.
-        $parts = apply_filters('taxmod_mf_project_parts', null, $project);
-
-        if (is_array($parts) && ! $edit) {
+        if (is_array($parts) && ! $edit && ! isset($made['sections'])) {
             $links   = array_map(static fn (array $r): array => ['<a href="' . esc_url((string) $r['url']) . '">' . esc_html((string) $r['label']) . '</a>'], (array) ($parts['revisions'] ?? []));
             $details .= Screen::title(__('Build plans and revisions', 'taxmod-development'))
                 . Table::plain([[__('Revision', 'taxmod-development')]], $links, __('No build plan yet.', 'taxmod-development'));
-            $bar     .= Bar::buttons([[ListPage::button(__('Manufacturing (boxes, orders)', 'taxmod-development'), (string) ($parts['url'] ?? ''), icon: 'hammer')]]);
         }
 
-        return Screen::record(__('Development › Project', 'taxmod-development'), [
+        return Screen::record(__('Project', 'taxmod-development'), [
             'kind'    => __('Project', 'taxmod-development'),
             'name'    => $name,
             'back'    => self::url(),
             'head'    => ['record' => $project],
             'bar'     => $bar,
             'details' => $details,
+            // One project page (Stefan 28.12.2026): revisions, open orders and project boxes from the manufacturing.
+            'sections' => array_values(array_filter((array) ($made['sections'] ?? []), 'is_array')),
         ], TAXMOD_DEVELOPMENT_VERSION, 'Taxmod Development');
     }
 
