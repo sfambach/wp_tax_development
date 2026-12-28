@@ -65,7 +65,9 @@ final class ProjectService
 
         // The «Fazit» of a board: the manufacturing's price and soldering time in the cells the project left empty.
         foreach ($facts as $key => $fact) {
-            $texts[$key] = Conclusion::prefill((string) ($texts[$key] ?? ''), $fact['price'] ?? null, $fact['minutes'] ?? null);
+            $price        = isset($fact['price']) ? \Taxmod\WordPress\Admin\ListPage::money(round((float) $fact['price'], 2)) : null;
+            $minutes      = isset($fact['minutes']) ? \Taxmod\WordPress\Admin\ListPage::number(round((float) $fact['minutes']), 0) . ' min' : null;
+            $texts[$key]  = Conclusion::prefill((string) ($texts[$key] ?? ''), $price, $minutes);
         }
 
         return (new Renderer())->render($this->outline($project), $texts, $markup, $revisions, $revisionsKey);
