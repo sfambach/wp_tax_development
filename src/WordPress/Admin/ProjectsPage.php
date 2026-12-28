@@ -54,6 +54,25 @@ final class ProjectsPage
         return is_array($made) && isset($made['columns'], $made['rows']) ? $made : null;
     }
 
+    /**
+     * The list of revisions — the manufacturing's «Revisionen» until it moves under «Entwicklung» (`taxmod_dev_revisions_url` lets
+     * its new place answer); '' without it.
+     */
+    public static function revisionsUrl(): string
+    {
+        $given = apply_filters('taxmod_dev_revisions_url', '');
+
+        if (is_string($given) && $given !== '') {
+            return $given;
+        }
+
+        $views = \TaxmodManufacturing\WordPress\Admin\OrdersPage::class . '::VIEWS';
+
+        return class_exists(\TaxmodManufacturing\WordPress\Admin\OrdersPage::class) && defined($views) && isset(constant($views)['revisions'])
+            ? add_query_arg(['page' => 'taxmod-lager-modul', 'module' => (string) constant($views)['revisions']], admin_url('admin.php'))
+            : '';
+    }
+
     public function render(): string
     {
         $missing = $this->structure->missing();
@@ -74,7 +93,10 @@ final class ProjectsPage
     {
         $list = (new ProjectList($this->structure))->parts(self::made(), ['page' => 'taxmod-lager-modul', 'module' => Plugin::PAGE]);
 
-        return Screen::list(__('Projects', 'taxmod-development'), [['kinds' => __('Projects', 'taxmod-development')] + $list], version: TAXMOD_DEVELOPMENT_VERSION, plugin: 'Taxmod Development');
+        $tiles = $list['tiles'];
+        unset($list['tiles']);
+
+        return Screen::list(__('Projects', 'taxmod-development'), [['kinds' => __('Projects', 'taxmod-development')] + $list], version: TAXMOD_DEVELOPMENT_VERSION, plugin: 'Taxmod Development', tiles: $tiles);
     }
 
     private function project(int $project): string

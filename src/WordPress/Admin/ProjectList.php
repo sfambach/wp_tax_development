@@ -4,6 +4,8 @@ namespace TaxmodDevelopment\WordPress\Admin;
 
 use Taxmod\Core\Description\InputKind;
 use Taxmod\Core\Listing\ListColumn;
+use Taxmod\Core\Tile\Tile;
+use Taxmod\Core\Tile\TileTone;
 use Taxmod\WordPress\Admin\Bar;
 use Taxmod\WordPress\Admin\Link;
 use Taxmod\WordPress\Admin\ListPage;
@@ -43,7 +45,7 @@ final class ProjectList
     /**
      * The list's parts for {@see \Taxmod\WordPress\Admin\Screen::list()}: `count` the projects shown, `bar` and `table` escaped HTML.
      *
-     * @return array{count: int, bar: string, table: string}
+     * @return array{tiles: list<Tile>, count: int, bar: string, table: string}
      */
     public function parts(?array $made, array $page): array
     {
@@ -65,8 +67,9 @@ final class ProjectList
             $columns[] = new ListColumn('mf_' . $column['key'], $column['label'], width: $column['width'], number: $column['number']);
         }
 
-        $view = ListPage::view(self::LIST_ID, $columns, 'name');
-        $rows = [];
+        $view  = ListPage::view(self::LIST_ID, $columns, 'name');
+        $rows  = [];
+        $tally = array_count_values(array_map(static fn (int $r): int => (int) ($values[$r][$typeOf] ?? 0), $records));
 
         foreach ($records as $record) {
             $type = (int) ($values[$record][$typeOf] ?? 0);
@@ -112,10 +115,42 @@ final class ProjectList
         $buttons = $this->createDialog($types) . ($made === null ? '' : (string) $made['create']) . ListPage::filterToggle() . ListPage::columnMenu(self::LIST_ID, $view, $url());
 
         return [
+            'tiles' => $this->tiles($types, $tally, count($records), $url),
             'count' => $paged['total'],
             'bar'   => Bar::list($count, $filters, $search, false, $buttons, $paged['pages']),
             'table' => Table::list(ListPage::heads($view, $url), $body, ListPage::filterRow(self::SEARCH_FORM, $view), $paged['complete'], '10.5em'),
         ];
+    }
+
+    /**
+     * Stefan 28.12.2026 («bei Development … Kästen oben, das ist ja kein Prozess»): tiles instead of a process bar — «Projekte» (all),
+     * one per project type as its filter, «Ohne Projektart» while there are such projects, and «Revisionen».
+     *
+     * @param array<int, string> $types
+     * @param array<int, int>    $tally type id (0 none) → projects
+     * @param callable(array<string, string>): string $url
+     * @return list<Tile>
+     */
+    private function tiles(array $types, array $tally, int $all, callable $url): array
+    {
+        $tile  = static fn (string $label, string $to, int $n): Tile => new Tile($label, $to, (string) $n, [], $n === 0 ? TileTone::Empty : TileTone::Normal);
+        $tiles = [$tile(__('Projects', 'taxmod-development'), $url([self::TYPE_ARG => '', 's' => '', 'paged' => '']), $all)];
+
+        foreach ($types as $type => $name) {
+            $tiles[] = $tile($name, $url([self::TYPE_ARG => (string) $type, 'paged' => '']), $tally[$type] ?? 0);
+        }
+
+        if (($tally[0] ?? 0) > 0) {
+            $tiles[] = $tile(__('Without project type', 'taxmod-development'), $url([self::TYPE_ARG => 'none', 'paged' => '']), $tally[0]);
+        }
+
+        $revisions = ProjectsPage::revisionsUrl();
+
+        if ($revisions !== '') {
+            $tiles[] = new Tile(__('Revisions', 'taxmod-development'), $revisions);
+        }
+
+        return $tiles;
     }
 
     /** The project types by id → name, by name. @return array<int, string> */
