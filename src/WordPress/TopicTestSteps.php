@@ -2,6 +2,7 @@
 
 namespace TaxmodDevelopment\WordPress;
 
+use Taxmod\Core\Exception\ModelDoorRefused;
 use Taxmod\WordPress\ModelDoor;
 use TaxmodDevelopment\Core\Project\DeviceSteps;
 use TaxmodDevelopment\Core\Structure;
@@ -34,6 +35,22 @@ final class TopicTestSteps
         if ($this->structure->id('dev_topic') === null || $things === []) {
             return $steps;
         }
+
+        // A copy without the topic nodes the roles name (Earth test 28.12.) keeps the revision's own steps; the page stays up.
+        try {
+            return $this->withTopics($steps, $things);
+        } catch (ModelDoorRefused) {
+            return $steps;
+        }
+    }
+
+    /**
+     * @param array<int, list<array<string, mixed>>> $steps
+     * @param array<int, int>                      $things
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function withTopics(array $steps, array $things): array
+    {
 
         $door   = $this->door ?? ModelDoor::shared();
         $nodeOf = $door->nodesOf(array_values(array_unique(array_map('intval', $things))));
