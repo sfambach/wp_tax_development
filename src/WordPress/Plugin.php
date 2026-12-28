@@ -113,6 +113,8 @@ final class Plugin
             'label'      => __('Projects', 'taxmod-development'),
             'area'       => 'production',
             'path'       => [__('Development', 'taxmod-development')],
+            // The stock orders the area by position: «Entwicklung» first (Projekte 10, Revisionen 20), the manufacturing from 30 on.
+            'position'   => 10,
             'capability' => DevelopmentRights::DEVELOP,
             'render'     => static fn (): string => (new Admin\ProjectsPage(self::structure()))->render(),
         ];
