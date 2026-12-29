@@ -16,6 +16,17 @@ use TaxmodDevelopment\WordPress\ThemeTopicSource;
 /** The admin-post handlers of the project page: preview without a post, generate the post, create the preview post. */
 final class ProjectActions
 {
+    /** The fields of a project that are the post's own content, never shown among its facts. */
+    private const NOT_FACTS = ['description', 'images', 'dev_project_texts', 'dev_project_links', 'project_sources', 'dev_project_posts', 'dev_project_preview', 'dev_project_motivation', 'dev_project_type_of'];
+
+    /** The project's record without the fields that are the post's own content (taxmod/record «all except», D-1214). */
+    private static function projectFacts(Structure $s, int $project): string
+    {
+        $hide = array_values(array_filter(array_map(static fn (string $role): int => (int) $s->id($role), self::NOT_FACTS)));
+
+        return '<!-- wp:taxmod/record ' . wp_json_encode(['record' => $project, 'rowFields' => implode(', ', $hide), 'excludeFields' => true]) . ' /-->';
+    }
+
     /** The reusable block ahead of the sources («KI-Hinweis» on fambach.net, Stefan's posts since 2026); 0 leaves it out. */
     public const AI_NOTE_OPTION = 'taxmod_development_ai_note';
 
@@ -198,8 +209,9 @@ final class ProjectActions
                     $out['markup'][$section->key] = $record($device);
                 }
             } elseif ($kind === 'project') {
-                // «Fakten» of a bought device are the device's (Sonoff 29.12.: material 67989, not the project's own record).
-                $out['markup'][$section->key] = $record($device > 0 ? $device : $project);
+                // «Fakten» of a bought device are the device's (Sonoff 29.12.: material 67989); without one only the project's facts —
+                // its texts, pictures, links, sources and posts are the post itself, not facts (Earth 29.12.: raw texts, «media:…»).
+                $out['markup'][$section->key] = $device > 0 ? $record($device) : self::projectFacts($s, $project);
             }
         }
 

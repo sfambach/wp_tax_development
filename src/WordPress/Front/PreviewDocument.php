@@ -7,6 +7,8 @@ final class PreviewDocument
 {
     public static function send(string $title, string $markup): never
     {
+        // No screen here: the admin bar would read it and warn (Earth 29.12.2026: «Attempt to read property base on null»).
+        show_admin_bar(false);
         nocache_headers();
         header('X-Robots-Tag: noindex, nofollow');
         echo '<!DOCTYPE html><html ' . get_language_attributes() . '><head><meta charset="' . esc_attr(get_bloginfo('charset')) . '"><meta name="robots" content="noindex,nofollow"><title>'
