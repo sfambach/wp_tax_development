@@ -45,7 +45,7 @@ final class SonoffPostTest extends TestCase
             'sources'    => ['text' => "https://tasmota.github.io/docs/Zigbee/\nBlakadder: https://templates.blakadder.com/sonoff_ZBBridge-P.html", 'images' => []],
         ];
         $links  = [['url' => 'https://github.com/Koenkk/Z-Stack-firmware', 'title' => 'Z-Stack-Firmware']];
-        $markup = SiteMarkup::build($sections, $texts, [24691], self::PICTURES, $links, 20392, '30.12.2026', 'sfambach', 1800000000);
+        $markup = SiteMarkup::build($sections, $texts, [24691], self::PICTURES, $links, 20392, '30.12.2026', 'Stefan', 1800000000);
 
         $this->html = (new Renderer())->render(Outline::compose([$sections]), array_map(static fn (array $t): string => $t['text'], $texts), $markup);
     }
@@ -104,7 +104,7 @@ final class SonoffPostTest extends TestCase
 
     public function testLogbook(): void
     {
-        self::assertStringContainsString('"date":"29.12.2026","comment":"Inhalt aus Entwurf #21116 übernommen","author":"sfambach","changedAt":1800000000', $this->html);
+        self::assertStringContainsString('"date":"29.12.2026","comment":"Inhalt aus Entwurf #21116 übernommen","author":"Stefan","changedAt":1800000000', $this->html);
         self::assertStringContainsString('"date":"30.12.2026","comment":"Anleitung nachgebaut"', $this->html);
         self::assertStringNotContainsString('Beitrag erstellt', $this->html);
         self::assertStringNotContainsString('<p>Anleitung nachgebaut', $this->html);

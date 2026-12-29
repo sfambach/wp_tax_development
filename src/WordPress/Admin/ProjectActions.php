@@ -235,7 +235,7 @@ final class ProjectActions
 
         $user = wp_get_current_user();
 
-        return SiteMarkup::build($outline, $texts, $images, $pictures, self::links($s, $row), $note, wp_date('d.m.Y'), (string) $user->user_login, time());
+        return SiteMarkup::build($outline, $texts, $images, $pictures, self::links($s, $row), $note, wp_date('d.m.Y'), (string) $user->display_name, time());
     }
 
     /**
