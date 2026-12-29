@@ -15,9 +15,10 @@ final class SiteMarkup
      * @param list<int>                                                         $projectImages the project's «Bilder», the gallery without pictures of its own
      * @param array<int, array{id: int, url: string, alt: string, caption: string}> $pictures attachment id → what WordPress knows
      * @param list<array{url: string, title: string}>                           $links    the project's links and sources
+     * @param string                                                            $today    «TT.MM.JJJJ» for log lines without a date of their own
      * @return array<string, string>
      */
-    public static function build(array $sections, array $texts, array $projectImages, array $pictures, array $links, int $aiNote = 0): array
+    public static function build(array $sections, array $texts, array $projectImages, array $pictures, array $links, int $aiNote = 0, string $today = '', string $author = '', int $now = 0): array
     {
         $out  = [];
         $pick = static fn (array $ids): array => array_values(array_filter(array_map(static fn (int $id): ?array => $pictures[$id] ?? null, $ids)));
@@ -37,7 +38,7 @@ final class SiteMarkup
                     $out['before:' . $section->key] = SiteBlocks::reusable($aiNote);
                     break;
                 case 'log':
-                    $out[$section->key] = SiteBlocks::log();
+                    $out[$section->key] = SiteBlocks::log(SiteBlocks::logRows((string) ($texts[$section->key]['text'] ?? ''), $today, $author, $now));
                     break;
                 default:
                     if ($own !== []) {
