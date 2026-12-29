@@ -41,10 +41,11 @@ final class SonoffPostTest extends TestCase
             'flash'      => ['text' => "1. Bootmodus prüfen.\n\n2. Original sichern:\n```\nesptool --port /dev/ttyUSB0 -b 921600 read-flash 0 0x400000 original.bin\n```\n\n3. Tasmota schreiben.", 'images' => []],
             'ha'         => ['text' => "- Zigbee2MQTT: Port tcp://<IP-der-Bridge>:8888\n- mit TCPStart 8888,<IP-von-HA> nur Home Assistant zulassen\n\nMehr unter https://tasmota.github.io/docs/Zigbee/.", 'images' => []],
             'conclusion' => ['text' => "Punkt|Bewertung\nAufwand|ein Abend\nEmpfehlung|ja", 'images' => []],
+            'log'        => ['text' => "Beitrag erstellt\n29.12.2026: Inhalt aus Entwurf #21116 übernommen\n- Anleitung nachgebaut", 'images' => []],
             'sources'    => ['text' => "https://tasmota.github.io/docs/Zigbee/\nBlakadder: https://templates.blakadder.com/sonoff_ZBBridge-P.html", 'images' => []],
         ];
         $links  = [['url' => 'https://github.com/Koenkk/Z-Stack-firmware', 'title' => 'Z-Stack-Firmware']];
-        $markup = SiteMarkup::build($sections, $texts, [24691], self::PICTURES, $links, 20392);
+        $markup = SiteMarkup::build($sections, $texts, [24691], self::PICTURES, $links, 20392, '30.12.2026', 'Stefan', 1800000000);
 
         $this->html = (new Renderer())->render(Outline::compose([$sections]), array_map(static fn (array $t): string => $t['text'], $texts), $markup);
     }
@@ -103,6 +104,9 @@ final class SonoffPostTest extends TestCase
 
     public function testLogbook(): void
     {
-        self::assertStringContainsString("<h2 class=\"wp-block-heading\">Logbuch</h2>\n<!-- /wp:heading -->\n<!-- wp:wpc/multi-change-note /-->", $this->html);
+        self::assertStringContainsString('"date":"29.12.2026","comment":"Inhalt aus Entwurf #21116 übernommen","author":"Stefan","changedAt":1800000000', $this->html);
+        self::assertStringContainsString('"date":"30.12.2026","comment":"Anleitung nachgebaut"', $this->html);
+        self::assertStringNotContainsString('Beitrag erstellt', $this->html);
+        self::assertStringNotContainsString('<p>Anleitung nachgebaut', $this->html);
     }
 }

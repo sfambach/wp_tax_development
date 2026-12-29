@@ -50,10 +50,43 @@ final class SiteBlocks
         return $extra === [] ? $out : $out . '<!-- wp:wpls/extra-sources ' . self::json(['links' => array_map(static fn (array $l): array => ['url' => $l['url'], 'title' => $l['title']], $extra)]) . " /-->\n";
     }
 
-    /** The logbook, empty: the plugin takes «Beitrag erstellt» from the post's history. */
-    public static function log(): string
+    /**
+     * The logbook (Earth 29.12.2026: its text was lost): one row per line of the section text, «Beitrag erstellt» left out because
+     * the plugin takes it from the post's history. Rows as wp-changelog keeps them: id, date «TT.MM.JJJJ», comment, author, changedAt.
+     *
+     * @param list<array{id: string, date: string, comment: string, author: string, changedAt: int}> $rows
+     */
+    public static function log(array $rows = []): string
     {
-        return "<!-- wp:wpc/multi-change-note /-->\n";
+        return $rows === [] ? "<!-- wp:wpc/multi-change-note /-->\n" : '<!-- wp:wpc/multi-change-note ' . self::json(['rows' => $rows]) . " /-->\n";
+    }
+
+    /**
+     * A line «29.12.2026: Text», «29.12.2026 – Text» or just «Text» (then dated `$today`); «- » in front is dropped.
+     *
+     * @return list<array{id: string, date: string, comment: string, author: string, changedAt: int}>
+     */
+    public static function logRows(string $text, string $today, string $author, int $now): array
+    {
+        $rows = [];
+
+        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            $line = trim((string) preg_replace('/^\s*[-*•]\s+/u', '', $line));
+
+            if ($line === '' || preg_match('/^beitrag\s+erstellt\W*$/iu', $line) === 1) {
+                continue;
+            }
+
+            $date = $today;
+
+            if (preg_match('/^(\d{1,2}\.\d{1,2}\.\d{4})\s*[:\-–]?\s*(.+)$/u', $line, $m) === 1) {
+                [$date, $line] = [$m[1], trim($m[2])];
+            }
+
+            $rows[] = ['id' => 'row-' . substr(hash('sha256', $date . '|' . $line), 0, 16), 'date' => $date, 'comment' => $line, 'author' => $author, 'changedAt' => $now];
+        }
+
+        return $rows;
     }
 
     /** A reusable block, such as the AI note before the sources. */

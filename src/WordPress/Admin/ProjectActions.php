@@ -192,9 +192,12 @@ final class ProjectActions
             if ($kind === 'revision' && $out['key'] === '') {
                 $out['key']       = $section->key;
                 $out['revisions'] = self::revisions($s, $project, $out['markup'], $record);
-            } elseif ($kind === 'device' && $device > 0) {
-                $out['markup'][$section->key] = $record($device);
-            } else {
+            } elseif ($kind === 'device') {
+                // Without a device the section has nothing to show (Earth 29.12.: the project's own record with raw texts, «media:…»).
+                if ($device > 0) {
+                    $out['markup'][$section->key] = $record($device);
+                }
+            } elseif ($kind === 'project') {
                 $out['markup'][$section->key] = $record($project);
             }
         }
@@ -230,7 +233,9 @@ final class ProjectActions
         $note = (int) get_option(self::AI_NOTE_OPTION, 0);
         $note = $note > 0 && get_post_type($note) === 'wp_block' ? $note : 0;
 
-        return SiteMarkup::build($outline, $texts, $images, $pictures, self::links($s, $row), $note);
+        $user = wp_get_current_user();
+
+        return SiteMarkup::build($outline, $texts, $images, $pictures, self::links($s, $row), $note, wp_date('d.m.Y'), (string) $user->display_name, time());
     }
 
     /**
