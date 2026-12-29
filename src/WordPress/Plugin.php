@@ -81,6 +81,16 @@ final class Plugin
             }
         }
 
+        // The site's own choices, such as the AI note ahead of the sources: offered once, never over what the site set.
+        $site    = dirname(__DIR__, 2) . '/site-live.json';
+        $options = is_readable($site) ? json_decode((string) file_get_contents($site), true) : null;
+
+        foreach (is_array($options) ? $options : [] as $name => $value) {
+            if (in_array($name, [Admin\ProjectActions::AI_NOTE_OPTION], true)) {
+                add_option($name, $value);
+            }
+        }
+
         update_option(self::ROLES_SHARED, TAXMOD_DEVELOPMENT_VERSION, true);
     }
 

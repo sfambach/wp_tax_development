@@ -36,7 +36,7 @@ final class TextReader
                 'record' => $record,
                 'text'   => $text === null ? '' : (string) ($row[$text][0] ?? ''),
                 'sum'    => $sum === null ? '' : (string) ($row[$sum][0] ?? ''),
-                'images' => $images === null ? [] : array_values(array_filter(array_map('intval', $row[$images] ?? []))),
+                'images' => $images === null ? [] : Media::ids($row[$images] ?? []),
             ];
         }
 
