@@ -198,7 +198,8 @@ final class ProjectActions
                     $out['markup'][$section->key] = $record($device);
                 }
             } elseif ($kind === 'project') {
-                $out['markup'][$section->key] = $record($project);
+                // «Fakten» of a bought device are the device's (Sonoff 29.12.: material 67989, not the project's own record).
+                $out['markup'][$section->key] = $record($device > 0 ? $device : $project);
             }
         }
 
@@ -218,6 +219,7 @@ final class ProjectActions
     private static function site(Structure $s, int $project, array $outline, array $row): array
     {
         $texts    = (new ProjectService($s, new ThemeTopicSource($s)))->texts($project);
+        // The first picture is the featured image (the perspective view, Stefan 19.12.): never again in the gallery.
         $images   = Media::ids($row[(int) $s->id('images')] ?? []);
         $ids      = array_values(array_unique(array_merge($images, ...array_values(array_map(static fn (array $t): array => $t['images'], $texts)))));
         $pictures = [];
@@ -230,12 +232,12 @@ final class ProjectActions
             }
         }
 
-        $note = (int) get_option(self::AI_NOTE_OPTION, 0);
+        $note = Plugin::siteOption(self::AI_NOTE_OPTION);
         $note = $note > 0 && get_post_type($note) === 'wp_block' ? $note : 0;
 
         $user = wp_get_current_user();
 
-        return SiteMarkup::build($outline, $texts, $images, $pictures, self::links($s, $row), $note, wp_date('d.m.Y'), (string) $user->display_name, time());
+        return SiteMarkup::build($outline, $texts, array_slice($images, 1), $pictures, self::links($s, $row), $note, wp_date('d.m.Y'), (string) $user->display_name, time(), (int) ($images[0] ?? 0));
     }
 
     /**

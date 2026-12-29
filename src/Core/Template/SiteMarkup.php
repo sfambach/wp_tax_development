@@ -12,15 +12,19 @@ final class SiteMarkup
     /**
      * @param list<Section>                                                     $sections
      * @param array<string, array{text: string, images: list<int>}>            $texts    section key → text and its pictures
-     * @param list<int>                                                         $projectImages the project's «Bilder», the gallery without pictures of its own
+     * @param list<int>                                                         $projectImages the project's «Bilder» without the featured image, the gallery without pictures of its own
      * @param array<int, array{id: int, url: string, alt: string, caption: string}> $pictures attachment id → what WordPress knows
      * @param list<array{url: string, title: string}>                           $links    the project's links and sources
+     * @param int                                                               $featured the post's featured image, left out of the gallery
      * @param string                                                            $today    «TT.MM.JJJJ» for log lines without a date of their own
      * @return array<string, string>
      */
-    public static function build(array $sections, array $texts, array $projectImages, array $pictures, array $links, int $aiNote = 0, string $today = '', string $author = '', int $now = 0): array
+    public static function build(array $sections, array $texts, array $projectImages, array $pictures, array $links, int $aiNote = 0, string $today = '', string $author = '', int $now = 0, int $featured = 0): array
     {
         $out  = [];
+        // The list of sources is the last section of form «sources» (the base's «Quellen»); others, like a topic's «Handbuch», list links.
+        $main = array_values(array_filter($sections, static fn (Section $x): bool => $x->form === 'sources'));
+        $main = $main === [] ? '' : end($main)->key;
         $pick = static fn (array $ids): array => array_values(array_filter(array_map(static fn (int $id): ?array => $pictures[$id] ?? null, $ids)));
 
         foreach ($sections as $section) {
@@ -28,14 +32,23 @@ final class SiteMarkup
 
             switch ($section->form) {
                 case 'gallery':
-                    $out[$section->key] = SiteBlocks::gallery($pick($own !== [] ? $own : $projectImages));
+                    $out[$section->key] = SiteBlocks::gallery($pick(array_values(array_diff($own !== [] ? $own : $projectImages, [$featured]))));
+                    break;
+                case 'related':
+                    $out[$section->key] = SiteBlocks::related();
                     break;
                 case 'sources':
                     // The section's own text is a list of addresses (Sonoff 29.12.): invisible under «Weitere Quellen», not a second list.
-                    $list                           = (string) ($texts[$section->key]['text'] ?? '');
-                    $others                         = array_diff_key($texts, [$section->key => true]);
-                    $out[$section->key]             = SiteBlocks::sources(self::unnamed([...$links, ...self::addresses($list)], $others));
-                    $out['before:' . $section->key] = SiteBlocks::reusable($aiNote);
+                    $list   = (string) ($texts[$section->key]['text'] ?? '');
+                    $others = array_diff_key($texts, [$section->key => true]);
+
+                    if ($section->key === $main) {
+                        $out[$section->key]             = SiteBlocks::sources(self::unnamed([...$links, ...self::addresses($list)], $others));
+                        $out['before:' . $section->key] = SiteBlocks::reusable($aiNote);
+                    } elseif (self::addresses($list) !== []) {
+                        // A further list such as «Handbuch» (Earth 29.12.): its addresses as a list, no second list of sources or AI note.
+                        $out[$section->key] = SiteBlocks::linkList(self::addresses($list));
+                    }
                     break;
                 case 'log':
                     $out[$section->key] = SiteBlocks::log(SiteBlocks::logRows((string) ($texts[$section->key]['text'] ?? ''), $today, $author, $now));

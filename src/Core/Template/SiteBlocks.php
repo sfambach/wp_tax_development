@@ -51,6 +51,18 @@ final class SiteBlocks
     }
 
     /**
+     * Addresses shown as a list of links (a manual, drivers): the list of sources finds them in the post.
+     *
+     * @param list<array{url: string, title: string}> $links
+     */
+    public static function linkList(array $links): string
+    {
+        $items = implode('', array_map(static fn (array $l): string => "<!-- wp:list-item -->\n<li><a href=\"" . self::e($l['url']) . '">' . self::e(trim($l['title']) === '' ? $l['url'] : $l['title']) . "</a></li>\n<!-- /wp:list-item -->\n", $links));
+
+        return "<!-- wp:list -->\n<ul class=\"wp-block-list\">{$items}</ul>\n<!-- /wp:list -->\n";
+    }
+
+    /**
      * The logbook (Earth 29.12.2026: its text was lost): one row per line of the section text, «Beitrag erstellt» left out because
      * the plugin takes it from the post's history. Rows as wp-changelog keeps them: id, date «TT.MM.JJJJ», comment, author, changedAt.
      *
@@ -87,6 +99,12 @@ final class SiteBlocks
         }
 
         return $rows;
+    }
+
+    /** Other posts of the post's own categories (wp-usefull-blocks, as on fambach.net without pictures). */
+    public static function related(): string
+    {
+        return '<!-- wp:wp-usefull-blocks/ub-related-posts ' . self::json(['showImage' => false]) . " /-->\n";
     }
 
     /** A reusable block, such as the AI note before the sources. */

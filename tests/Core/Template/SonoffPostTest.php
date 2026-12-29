@@ -30,6 +30,8 @@ final class SonoffPostTest extends TestCase
             new Section('ha', 'Home Assistant'),
             new Section('conclusion', 'Fazit', form: 'table'),
             new Section('related', 'Verwandte Beiträge', form: 'related'),
+            new Section('manual', 'Handbuch', form: 'sources'),
+            new Section('drivers', 'Treiber', form: 'sources'),
             new Section('sources', 'Quellen', form: 'sources'),
             new Section('log', 'Logbuch', form: 'log'),
         ];
@@ -41,11 +43,12 @@ final class SonoffPostTest extends TestCase
             'flash'      => ['text' => "1. Bootmodus prüfen.\n\n2. Original sichern:\n```\nesptool --port /dev/ttyUSB0 -b 921600 read-flash 0 0x400000 original.bin\n```\n\n3. Tasmota schreiben.", 'images' => []],
             'ha'         => ['text' => "- Zigbee2MQTT: Port tcp://<IP-der-Bridge>:8888\n- mit TCPStart 8888,<IP-von-HA> nur Home Assistant zulassen\n\nMehr unter https://tasmota.github.io/docs/Zigbee/.", 'images' => []],
             'conclusion' => ['text' => "Punkt|Bewertung\nAufwand|ein Abend\nEmpfehlung|ja", 'images' => []],
+            'manual'     => ['text' => 'Datenblatt: https://example.org/zbbridge-p.pdf', 'images' => []],
             'log'        => ['text' => "Beitrag erstellt\n29.12.2026: Inhalt aus Entwurf #21116 übernommen\n- Anleitung nachgebaut", 'images' => []],
             'sources'    => ['text' => "https://tasmota.github.io/docs/Zigbee/\nBlakadder: https://templates.blakadder.com/sonoff_ZBBridge-P.html", 'images' => []],
         ];
         $links  = [['url' => 'https://github.com/Koenkk/Z-Stack-firmware', 'title' => 'Z-Stack-Firmware']];
-        $markup = SiteMarkup::build($sections, $texts, [24691], self::PICTURES, $links, 20392, '30.12.2026', 'Stefan', 1800000000);
+        $markup = SiteMarkup::build($sections, $texts, [24691], self::PICTURES, $links, 20392, '30.12.2026', 'Stefan', 1800000000, 24691);
 
         $this->html = (new Renderer())->render(Outline::compose([$sections]), array_map(static fn (array $t): string => $t['text'], $texts), $markup);
     }
@@ -85,7 +88,8 @@ final class SonoffPostTest extends TestCase
     {
         self::assertStringContainsString('<!-- wp:gallery {"linkTo":"none"} -->', $this->html);
         self::assertStringContainsString('<p>Gehäuse, Typenschild und Platine von oben und unten.</p>', $this->html);
-        self::assertStringContainsString('alt="Bridge schräg" class="wp-image-24691"/><figcaption class="wp-element-caption">Gehäuse von schräg oben</figcaption>', $this->html);
+        self::assertStringContainsString('alt="Platine" class="wp-image-24686"/></figure>', $this->html);
+        self::assertStringNotContainsString('wp-image-24691', $this->html, 'the featured image stays out of the gallery');
         self::assertStringContainsString('<!-- wp:image {"id":24700,"sizeSlug":"large","linkDestination":"none"} -->', $this->html);
         self::assertLessThan(strpos($this->html, 'Tasmota flashen'), strpos($this->html, 'wp-image-24700'));
     }
@@ -100,6 +104,19 @@ final class SonoffPostTest extends TestCase
         self::assertStringContainsString('<!-- wp:wpls/sources-table {"displayFormat":"list"} /-->', $this->html);
         self::assertStringContainsString('<!-- wp:wpls/extra-sources {"links":[{"url":"https://github.com/Koenkk/Z-Stack-firmware","title":"Z-Stack-Firmware"},{"url":"https://templates.blakadder.com/sonoff_ZBBridge-P.html","title":"Blakadder"}]} /-->', $this->html);
         self::assertStringNotContainsString('<p>https://templates.blakadder.com', $this->html);
+    }
+
+    public function testFurtherSourceSectionsAreLinkListsOrDropOut(): void
+    {
+        self::assertSame(1, substr_count($this->html, 'wp:wpls/sources-table'));
+        self::assertSame(1, substr_count($this->html, '{"ref":20392}'));
+        self::assertStringContainsString('<li><a href="https://example.org/zbbridge-p.pdf">Datenblatt</a></li>', $this->html);
+        self::assertStringNotContainsString('Treiber', $this->html);
+    }
+
+    public function testRelatedPosts(): void
+    {
+        self::assertStringContainsString('<!-- wp:wp-usefull-blocks/ub-related-posts {"showImage":false} /-->', $this->html);
     }
 
     public function testLogbook(): void

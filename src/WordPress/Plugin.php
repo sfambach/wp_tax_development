@@ -66,7 +66,7 @@ final class Plugin
     /** Offers `roles-live.json` to the modeller's role table once per release; nothing set there is overwritten. */
     public static function shareRoles(): void
     {
-        if (get_option(self::ROLES_SHARED) === TAXMOD_DEVELOPMENT_VERSION || ! current_user_can(DevelopmentRights::DEVELOP)) {
+        if (! did_action('init') || get_option(self::ROLES_SHARED) === TAXMOD_DEVELOPMENT_VERSION || ! current_user_can(DevelopmentRights::DEVELOP)) {
             return;
         }
 
@@ -81,21 +81,35 @@ final class Plugin
             }
         }
 
-        // The site's own choices, such as the AI note ahead of the sources: offered once, never over what the site set.
-        $site    = dirname(__DIR__, 2) . '/site-live.json';
-        $options = is_readable($site) ? json_decode((string) file_get_contents($site), true) : null;
+        update_option(self::ROLES_SHARED, TAXMOD_DEVELOPMENT_VERSION, true);
+    }
 
-        foreach (is_array($options) ? $options : [] as $name => $value) {
-            if (in_array($name, [Admin\ProjectActions::AI_NOTE_OPTION], true)) {
-                add_option($name, $value);
-            }
+    /**
+     * A site option with its fambach.net default from `site-live.json`, taken over the first time it is read and never over what
+     * the site set (Sonoff test 29.12.2026: offered only on an admin page load, a post made through the API missed the AI note).
+     */
+    public static function siteOption(string $name): int
+    {
+        $held = get_option($name, null);
+
+        if ($held !== null) {
+            return (int) $held;
         }
 
-        update_option(self::ROLES_SHARED, TAXMOD_DEVELOPMENT_VERSION, true);
+        $file    = dirname(__DIR__, 2) . '/site-live.json';
+        $options = is_readable($file) ? json_decode((string) file_get_contents($file), true) : null;
+        $value   = is_array($options) ? (int) ($options[$name] ?? 0) : 0;
+
+        add_option($name, $value);
+
+        return $value;
     }
 
     public static function structure(): Structure
     {
+        // Also outside an admin page (a post made through the API, Sonoff test 29.12.2026: new roles were missing).
+        self::shareRoles();
+
         $map = \Taxmod\WordPress\ModelDoor::roles();
         $ids = [];
 
