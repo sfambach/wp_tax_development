@@ -13,7 +13,8 @@ final class Renderer
 {
     /**
      * @param array<string, string> $texts   section key → the project's text (forms text, table, list)
-     * @param array<string, string> $markup  section key → ready block markup (forms data, gallery, sources, related, log)
+     * @param array<string, string> $markup  section key → ready block markup (forms data, gallery, sources, related, log);
+     *                                       `images:<key>` the section text's pictures, `before:<key>` a block ahead of the section
      * @param list<Revision>        $revisions newest first; shown in the section `revisions` when the outline has it
      */
     public function render(Outline $outline, array $texts, array $markup = [], array $revisions = [], string $revisionsKey = 'revisions'): string
@@ -24,12 +25,15 @@ final class Renderer
             $body = $section->key === $revisionsKey && $revisions !== []
                 ? $this->revisions($revisions, $markup)
                 : $this->body($section, (string) ($texts[$section->key] ?? ''), (string) ($markup[$section->key] ?? ''));
+            $pics  = trim((string) ($markup['images:' . $section->key] ?? ''));
+            $body .= $pics === '' ? '' : $pics . "\n";
 
             if ($body === '' && ! $section->required) {
                 continue;
             }
 
-            $out[] = $this->group($section, $this->heading($section) . $body, (string) ($texts[$section->key] ?? ''));
+            $before = trim((string) ($markup['before:' . $section->key] ?? ''));
+            $out[]  = ($before === '' ? '' : $before . "\n\n") . $this->group($section, $this->heading($section) . $body, (string) ($texts[$section->key] ?? ''));
         }
 
         return implode("\n\n", $out);
@@ -37,11 +41,13 @@ final class Renderer
 
     private function body(Section $section, string $text, string $markup): string
     {
+        // A gallery, the sources or a data block may carry a text of its own ahead (Sonoff 29.12.: «Ansichten» had a sentence).
         return match ($section->form) {
-            'text'  => $this->paragraphs($text),
+            'text'  => TextBlocks::of($text),
             'table' => $this->table($text),
             'list'  => $this->listBlock($text),
-            default => trim($markup) === '' ? '' : trim($markup) . "\n",
+            'sources', 'log' => trim($markup) === '' ? '' : trim($markup) . "\n",
+            default => (trim($text) === '' ? '' : TextBlocks::of($text)) . (trim($markup) === '' ? '' : trim($markup) . "\n"),
         };
     }
 
@@ -60,33 +66,10 @@ final class Renderer
         return "<!-- wp:group {$attrs} -->\n<div class=\"wp-block-group\">" . $inner . "</div>\n<!-- /wp:group -->";
     }
 
-    private function paragraphs(string $text): string
-    {
-        $out = '';
-
-        foreach (preg_split('/\R{2,}/u', trim($text)) ?: [] as $chunk) {
-            if (trim($chunk) !== '') {
-                $out .= "<!-- wp:paragraph -->\n<p>" . nl2br(self::e(trim($chunk)), false) . "</p>\n<!-- /wp:paragraph -->\n";
-            }
-        }
-
-        return $out;
-    }
-
     /** One line per row, cells split by «|»; the first line is the head. */
     private function table(string $text): string
     {
-        $rows = array_values(array_filter(array_map('trim', preg_split('/\R/u', trim($text)) ?: []), static fn (string $r): bool => $r !== ''));
-
-        if ($rows === []) {
-            return '';
-        }
-
-        $cells = static fn (string $row, string $tag): string => implode('', array_map(static fn (string $c): string => "<{$tag}>" . self::e(trim($c)) . "</{$tag}>", explode('|', $row)));
-        $head  = '<thead><tr>' . $cells(array_shift($rows), 'th') . '</tr></thead>';
-        $body  = $rows === [] ? '' : '<tbody>' . implode('', array_map(static fn (string $r): string => '<tr>' . $cells($r, 'td') . '</tr>', $rows)) . '</tbody>';
-
-        return "<!-- wp:table -->\n<figure class=\"wp-block-table\"><table>{$head}{$body}</table></figure>\n<!-- /wp:table -->\n"; // G24: post content, a core/table block, not page markup
+        return TextBlocks::table(preg_split('/\\R/u', trim($text)) ?: []);
     }
 
     private function listBlock(string $text): string

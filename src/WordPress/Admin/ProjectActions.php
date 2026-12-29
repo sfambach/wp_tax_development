@@ -4,7 +4,9 @@ namespace TaxmodDevelopment\WordPress\Admin;
 
 use Taxmod\WordPress\Admin\ListPage;
 use Taxmod\WordPress\ModelDoor;
+use TaxmodDevelopment\Core\Project\Media;
 use TaxmodDevelopment\Core\Structure;
+use TaxmodDevelopment\Core\Template\SiteMarkup;
 use TaxmodDevelopment\WordPress\DevelopmentRights;
 use TaxmodDevelopment\WordPress\Plugin;
 use TaxmodDevelopment\WordPress\PostGenerator;
@@ -14,6 +16,9 @@ use TaxmodDevelopment\WordPress\ThemeTopicSource;
 /** The admin-post handlers of the project page: preview without a post, generate the post, create the preview post. */
 final class ProjectActions
 {
+    /** The reusable block ahead of the sources («KI-Hinweis» on fambach.net, Stefan's posts since 2026); 0 leaves it out. */
+    public const AI_NOTE_OPTION = 'taxmod_development_ai_note';
+
     public static function boot(): void
     {
         add_action('admin_post_' . ProjectsPage::GENERATE, ListPage::acting([self::class, 'generate']));
@@ -73,7 +78,7 @@ final class ProjectActions
         $desc    = (int) $s->id('description');
         $images  = (int) $s->id('images');
         $row     = ModelDoor::shared()->valuesOf([$project])[$project] ?? [];
-        $image   = (int) ($row[$images][0] ?? 0);
+        $image   = Media::id((string) ($row[$images][0] ?? ''));
         $post    = self::generator($s)->preview($project, self::name($s, $project), (string) ($row[$desc][0] ?? ''), $image, false);
 
         if ($post === 0) {
@@ -194,7 +199,71 @@ final class ProjectActions
             }
         }
 
-        $out['facts'] = self::facts($s, $project, $outline);
+        $out['facts']  = self::facts($s, $project, $outline);
+        $out['markup'] = self::site($s, $project, $outline, $row) + $out['markup'];
+
+        return $out;
+    }
+
+    /**
+     * Gallery, pictures per section, sources with «Weitere Quellen», logbook and AI note (Sonoff test 29.12.2026).
+     *
+     * @param list<\TaxmodDevelopment\Core\Template\Section> $outline
+     * @param array<int, list<string>>                         $row the project's values
+     * @return array<string, string>
+     */
+    private static function site(Structure $s, int $project, array $outline, array $row): array
+    {
+        $texts    = (new ProjectService($s, new ThemeTopicSource($s)))->texts($project);
+        $images   = Media::ids($row[(int) $s->id('images')] ?? []);
+        $ids      = array_values(array_unique(array_merge($images, ...array_values(array_map(static fn (array $t): array => $t['images'], $texts)))));
+        $pictures = [];
+
+        foreach ($ids as $id) {
+            $url = $id > 0 ? wp_get_attachment_image_url($id, 'large') : false;
+
+            if ($url !== false) {
+                $pictures[$id] = ['id' => $id, 'url' => $url, 'alt' => (string) get_post_meta($id, '_wp_attachment_image_alt', true), 'caption' => (string) wp_get_attachment_caption($id)];
+            }
+        }
+
+        $note = (int) get_option(self::AI_NOTE_OPTION, 0);
+        $note = $note > 0 && get_post_type($note) === 'wp_block' ? $note : 0;
+
+        return SiteMarkup::build($outline, $texts, $images, $pictures, self::links($s, $row), $note);
+    }
+
+    /**
+     * The project's «Links» (address + caption) and its entries in the list of sources (website + name).
+     *
+     * @param array<int, list<string>> $row
+     * @return list<array{url: string, title: string}>
+     */
+    private static function links(Structure $s, array $row): array
+    {
+        $pairs = [
+            [(int) $s->id('dev_project_links'), (int) $s->id('dev_medium_address'), (int) $s->id('dev_medium_caption')],
+            [(int) $s->id('project_sources'), (int) $s->id('source_website'), (int) $s->id('label')],
+        ];
+        $want  = [];
+
+        foreach ($pairs as [$field, , ]) {
+            $want = [...$want, ...($field > 0 ? array_map('intval', $row[$field] ?? []) : [])];
+        }
+
+        $want   = array_values(array_filter($want));
+        $values = $want === [] ? [] : ModelDoor::shared()->valuesOf($want);
+        $out    = [];
+
+        foreach ($pairs as [$field, $url, $title]) {
+            foreach ($field > 0 && $url > 0 ? array_map('intval', $row[$field] ?? []) : [] as $record) {
+                $address = trim((string) ($values[$record][$url][0] ?? ''));
+
+                if ($address !== '') {
+                    $out[] = ['url' => $address, 'title' => (string) ($values[$record][$title][0] ?? '')];
+                }
+            }
+        }
 
         return $out;
     }
