@@ -181,7 +181,7 @@ final class ProjectActions
      * The blocks the boundary owns, per data section, after its building block's «Datenquelle» (§7: data are never copied):
      * the project, its device, or its revisions — the newest released one open, the older ones folded.
      *
-     * @return array{markup: array<string, string>, revisions: list<\TaxmodDevelopment\Core\Template\Revision>, key: string, facts: array<string, array{price: ?float, minutes: ?float}>}
+     * @return array{markup: array<string, string>, revisions: list<\TaxmodDevelopment\Core\Template\Revision>, key: string, facts: array<string, array{price: ?float, minutes: ?float}>, featured: int}
      */
     public static function data(Structure $s, int $project): array
     {
@@ -194,7 +194,7 @@ final class ProjectActions
         $row      = $door->valuesOf([$project])[$project] ?? [];
         $device   = (int) ($row[(int) $s->id('dev_project_device')][0] ?? 0);
         $record   = static fn (int $id): string => '<!-- wp:taxmod/record {"record":' . $id . '} /-->';
-        $out      = ['markup' => [], 'revisions' => [], 'key' => '', 'facts' => []];
+        $out      = ['markup' => [], 'revisions' => [], 'key' => '', 'facts' => [], 'featured' => 0];
 
         foreach ($sections as $section) {
             $block = str_starts_with($section->key, 'b') ? (int) substr($section->key, 1) : 0;
@@ -215,8 +215,9 @@ final class ProjectActions
             }
         }
 
-        $out['facts']  = self::facts($s, $project, $outline);
-        $out['markup'] = self::site($s, $project, $outline, $row) + $out['markup'];
+        $out['facts']    = self::facts($s, $project, $outline);
+        $out['markup']   = self::site($s, $project, $outline, $row) + $out['markup'];
+        $out['featured'] = self::featured($s, $project);
 
         return $out;
     }
@@ -233,7 +234,8 @@ final class ProjectActions
         $texts    = (new ProjectService($s, new ThemeTopicSource($s)))->texts($project);
         // The first picture is the featured image (the perspective view, Stefan 19.12.): never again in the gallery.
         $images   = Media::ids($row[(int) $s->id('images')] ?? []);
-        $ids      = array_values(array_unique(array_merge($images, ...array_values(array_map(static fn (array $t): array => $t['images'], $texts)))));
+        $material = self::materialPictures($s, $project);
+        $ids      = array_values(array_unique(array_merge($images, $material, ...array_values(array_map(static fn (array $t): array => $t['images'], $texts)))));
         $pictures = [];
 
         foreach ($ids as $id) {
@@ -249,7 +251,75 @@ final class ProjectActions
 
         $user = wp_get_current_user();
 
-        return SiteMarkup::build($outline, $texts, array_slice($images, 1), $pictures, self::links($s, $row), $note, wp_date('d.m.Y'), (string) $user->display_name, time(), (int) ($images[0] ?? 0));
+        $first = (int) ($material[0] ?? $images[0] ?? 0);
+
+        return SiteMarkup::build($outline, $texts, array_slice($images, 1), $pictures, self::links($s, $row), $note, wp_date('d.m.Y'), (string) $user->display_name, time(), $first, $material);
+    }
+
+    /**
+     * The featured image: the first picture of the finished material of the shown revision, else the project's first picture.
+     */
+    public static function featured(Structure $s, int $project): int
+    {
+        $row = ModelDoor::shared()->valuesOf([$project])[$project] ?? [];
+
+        return (int) (self::materialPictures($s, $project)[0] ?? Media::ids($row[(int) $s->id('images')] ?? [])[0] ?? 0);
+    }
+
+    /**
+     * Stefan 29.12.2026 (card «Fertig, dann Platine»): a board project's gallery shows the pictures of the finished material, then
+     * those of the bare board, each in its own order, of the newest released revision (else the newest). Pictures are kept at the
+     * materials only; nothing is copied into the project.
+     *
+     * @return list<int>
+     */
+    private static function materialPictures(Structure $s, int $project): array
+    {
+        static $seen = [];
+
+        return $seen[$project] ??= self::readMaterialPictures($s, $project);
+    }
+
+    /** @return list<int> */
+    private static function readMaterialPictures(Structure $s, int $project): array
+    {
+        $door   = ModelDoor::shared();
+        $boards = array_map('intval', ($door->valuesOf([$project])[$project] ?? [])[(int) $s->id('project_boards')] ?? []);
+        $revs   = [];
+
+        foreach ($boards === [] ? [] : $door->valuesOf($boards) as $values) {
+            array_push($revs, ...array_map('intval', $values[(int) $s->id('board_revisions')] ?? []));
+        }
+
+        if ($revs === []) {
+            return [];
+        }
+
+        $revs   = array_reverse($revs);
+        $flag   = (int) $s->id('dev_revision_released');
+        $values = $door->valuesOf($revs);
+        $shown  = $revs[0];
+
+        foreach ($revs as $rev) {
+            if (in_array((string) ($values[$rev][$flag][0] ?? ''), ['1', 'true'], true)) {
+                $shown = $rev;
+                break;
+            }
+        }
+
+        $images = (int) $s->id('images');
+        $out    = [];
+
+        foreach (['assembled_revision', 'bare_board_revision'] as $role) {
+            $field = (int) $s->id($role);
+            $mats  = $field > 0 ? $door->referrers([$shown], $field) : [];
+
+            foreach ($mats === [] ? [] : $door->valuesOf($mats) as $mat) {
+                array_push($out, ...Media::ids($mat[$images] ?? []));
+            }
+        }
+
+        return array_values(array_unique($out));
     }
 
     /**

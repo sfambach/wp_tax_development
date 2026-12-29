@@ -114,6 +114,17 @@ final class SonoffPostTest extends TestCase
         self::assertStringNotContainsString('Treiber', $this->html);
     }
 
+    public function testBoardProjectGalleryTakesTheMaterialPictures(): void
+    {
+        $sections = [new Section('views', 'Ansichten', form: 'gallery')];
+        $texts    = ['views' => ['text' => '', 'images' => [24686]]];
+        $markup   = SiteMarkup::build($sections, $texts, [], self::PICTURES, [], 0, '', '', 0, 24700, [24700, 24691]);
+
+        self::assertStringContainsString('wp-image-24691', $markup['views']);
+        self::assertStringNotContainsString('wp-image-24700', $markup['views'], 'the featured image stays out');
+        self::assertStringNotContainsString('wp-image-24686', $markup['views'], 'the materials win over the section pictures');
+    }
+
     public function testRelatedPosts(): void
     {
         self::assertStringContainsString('<!-- wp:wp-usefull-blocks/ub-related-posts {"showImage":false} /-->', $this->html);

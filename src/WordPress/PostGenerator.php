@@ -59,9 +59,8 @@ final class PostGenerator
             $this->remember($project, $post);
         }
 
-        // The project's first picture is the featured image (the perspective view, Stefan 19.12.2026).
-        $images = $this->structure->id('images');
-        $first  = $images === null ? 0 : \TaxmodDevelopment\Core\Project\Media::id((string) (($this->door()->valuesOf([$project])[$project] ?? [])[$images][0] ?? ''));
+        // The featured image: the finished material's first picture, else the project's (the perspective view, Stefan 19.12.2026).
+        $first = (int) ($data['featured'] ?? 0);
 
         if ($first > 0) {
             set_post_thumbnail($post, $first);
