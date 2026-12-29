@@ -14,6 +14,9 @@ final class PostGenerator
     /** The category of the short «Preview» posts on fambach.net, offered as a role-free option: other sites set their own. */
     public const PREVIEW_CATEGORY_OPTION = 'taxmod_development_preview_category';
 
+    /** The checksum of a generated post's content as written: unchanged, «Beitrag erzeugen» may replace it. */
+    public const GENERATED_META = '_taxmod_dev_generated';
+
     public function __construct(
         private readonly Structure $structure,
         private readonly ProjectService $projects,
@@ -34,16 +37,47 @@ final class PostGenerator
             return ['post' => 0, 'missing' => $missing, 'dry_run' => true, 'content' => $content];
         }
 
-        $post = wp_insert_post(['post_title' => $title, 'post_content' => $content, 'post_status' => 'draft', 'post_type' => 'post'], true);
+        // Generated again (Sonoff test 29.12.2026): the project's own draft is replaced while nobody has touched it; a draft changed
+        // by hand or a published post stays, and a new draft is born.
+        $old = $this->untouchedDraft($project);
+
+        if ($old > 0) {
+            $post = wp_update_post(['ID' => $old, 'post_title' => $title, 'post_content' => $content], true);
+        } else {
+            $post = wp_insert_post(['post_title' => $title, 'post_content' => $content, 'post_status' => 'draft', 'post_type' => 'post'], true);
+        }
 
         if (is_wp_error($post)) {
             throw new \RuntimeException($post->get_error_message());
         }
 
-        update_post_meta((int) $post, Hooks::PROJECT_META, $project);
-        $this->remember($project, (int) $post);
+        $post = (int) $post;
+        update_post_meta($post, Hooks::PROJECT_META, $project);
+        update_post_meta($post, self::GENERATED_META, md5((string) get_post_field('post_content', $post, 'raw')));
 
-        return ['post' => (int) $post, 'missing' => [], 'dry_run' => false, 'content' => $content];
+        if ($old === 0) {
+            $this->remember($project, $post);
+        }
+
+        // The project's first picture is the featured image (the perspective view, Stefan 19.12.2026).
+        $images = $this->structure->id('images');
+        $first  = $images === null ? 0 : \TaxmodDevelopment\Core\Project\Media::id((string) (($this->door()->valuesOf([$project])[$project] ?? [])[$images][0] ?? ''));
+
+        if ($first > 0) {
+            set_post_thumbnail($post, $first);
+        }
+
+        return ['post' => $post, 'missing' => [], 'dry_run' => false, 'content' => $content];
+    }
+
+    /** The newest draft of the project still as generated: its content's checksum matches the one kept when it was written. */
+    private function untouchedDraft(int $project): int
+    {
+        $drafts = get_posts(['post_type' => 'post', 'post_status' => 'draft', 'meta_key' => Hooks::PROJECT_META, 'meta_value' => (string) $project, 'numberposts' => 1, 'orderby' => 'date', 'order' => 'DESC', 'fields' => 'ids']);
+        $draft  = (int) ($drafts[0] ?? 0);
+        $kept   = $draft > 0 ? (string) get_post_meta($draft, self::GENERATED_META, true) : '';
+
+        return $kept !== '' && hash_equals($kept, md5((string) get_post_field('post_content', $draft, 'raw'))) ? $draft : 0;
     }
 
     /**
