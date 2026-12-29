@@ -35,11 +35,12 @@ final class Structure
     /**
      * Optional roles: without them only what they serve is left out. Konzept §B4: where a device keeps its connections, slots,
      * memory slots and onboard chips (Mainboards, Erweiterungskarten); B7: the shared list of sources («Quellenverzeichnis»); `dev_project_links` the project's «Links» (media records), which the post lists
-     * under «Weitere Quellen» when no text names them.
+     * under «Weitere Quellen» when no text names them; `assembled_revision`/`bare_board_revision` the materials built from / sold as a
+     * revision (roles shared with Fertigung), whose pictures make a board project's gallery.
      */
     public const OPTIONAL_NODES  = ['device_connection', 'device_slot', 'device_memory_slot', 'device_onboard', 'source_entry'];
     public const OPTIONAL_FIELDS = ['connection_interface', 'connection_count', 'slot_bus', 'slot_count', 'memory_kind', 'memory_count', 'onboard_function', 'onboard_chip',
-        'source_website', 'source_note', 'project_sources', 'dev_project_links'];
+        'source_website', 'source_note', 'project_sources', 'dev_project_links', 'assembled_revision', 'bare_board_revision'];
 
     /** The choices of «Art» of a section (and «Form» of a building block) → the renderer's form. */
     public const FORMS = [

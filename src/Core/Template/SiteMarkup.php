@@ -16,10 +16,11 @@ final class SiteMarkup
      * @param array<int, array{id: int, url: string, alt: string, caption: string}> $pictures attachment id → what WordPress knows
      * @param list<array{url: string, title: string}>                           $links    the project's links and sources
      * @param int                                                               $featured the post's featured image, left out of the gallery
+     * @param list<int>                                                         $materialImages a board project's finished, then bare board pictures: the gallery
      * @param string                                                            $today    «TT.MM.JJJJ» for log lines without a date of their own
      * @return array<string, string>
      */
-    public static function build(array $sections, array $texts, array $projectImages, array $pictures, array $links, int $aiNote = 0, string $today = '', string $author = '', int $now = 0, int $featured = 0): array
+    public static function build(array $sections, array $texts, array $projectImages, array $pictures, array $links, int $aiNote = 0, string $today = '', string $author = '', int $now = 0, int $featured = 0, array $materialImages = []): array
     {
         $out  = [];
         // The list of sources is the last section of form «sources» (the base's «Quellen»); others, like a topic's «Handbuch», list links.
@@ -32,7 +33,8 @@ final class SiteMarkup
 
             switch ($section->form) {
                 case 'gallery':
-                    $out[$section->key] = SiteBlocks::gallery($pick(array_values(array_diff($own !== [] ? $own : $projectImages, [$featured]))));
+                    $base               = $materialImages !== [] ? $materialImages : ($own !== [] ? $own : $projectImages);
+                    $out[$section->key] = SiteBlocks::gallery($pick(array_values(array_diff($base, [$featured]))));
                     break;
                 case 'related':
                     $out[$section->key] = SiteBlocks::related();
