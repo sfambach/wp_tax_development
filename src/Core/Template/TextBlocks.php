@@ -84,19 +84,73 @@ final class TextBlocks
                     $lines = explode("\n", $chunk);
                 }
 
-                if (array_filter($lines, static fn (string $l): bool => preg_match('/^\s*[-*•]\s+\S/u', $l) !== 1) === []) {
-                    $out[] = ['list', array_map(static fn (string $l): string => trim((string) preg_replace('/^\s*[-*•]\s+/u', '', $l)), $lines)];
-                } elseif (preg_match('/^\s*(\d+)[.)]\s+(.*)$/su', $chunk, $m) === 1) {
-                    $out[] = ['step', [$m[1], $m[2]]];
-                } elseif (count($lines) >= 2 && array_filter($lines, static fn (string $l): bool => ! str_contains($l, '|')) === []) {
-                    $out[] = ['table', $lines];
-                } else {
-                    $out[] = ['paragraph', [$chunk]];
+                foreach (self::runs($lines) as $run) {
+                    array_push($out, ...self::kind($run));
                 }
             }
         }
 
         return $out;
+    }
+
+    /**
+     * A chunk split where list lines, table lines («|») and other lines meet (ISA-WLAN 30.12.2026: «Text:» right above
+     * «- **a** …» or a table made the whole chunk one paragraph); an indented line after a list item belongs to it.
+     *
+     * @param list<string> $lines
+     * @return list<list<string>>
+     */
+    private static function runs(array $lines): array
+    {
+        $runs = [];
+        $was  = '';
+
+        foreach ($lines as $line) {
+            if ($was === 'list' && preg_match('/^[ \t]+[^\s\-*•]/u', $line) === 1) {
+                $last = count($runs) - 1;
+                $runs[$last][count($runs[$last]) - 1] .= ' ' . trim($line);
+
+                continue;
+            }
+
+            $kind = match (true) {
+                preg_match('/^\s*[-*•]\s+\S/u', $line) === 1 => 'list',
+                str_contains($line, '|')                     => 'table',
+                default                                      => 'text',
+            };
+
+            if ($kind !== $was) {
+                $runs[] = [];
+            }
+
+            $runs[count($runs) - 1][] = $line;
+            $was = $kind;
+        }
+
+        return $runs;
+    }
+
+    /**
+     * @param list<string> $lines one run of a chunk
+     * @return list<array{0: string, 1: list<string>}>
+     */
+    private static function kind(array $lines): array
+    {
+        $chunk = implode("\n", $lines);
+
+        if (array_filter($lines, static fn (string $l): bool => preg_match('/^\s*[-*•]\s+\S/u', $l) !== 1) === []) {
+            return [['list', array_map(static fn (string $l): string => trim((string) preg_replace('/^\s*[-*•]\s+/u', '', $l)), $lines)]];
+        }
+
+        if (preg_match('/^\s*(\d+)[.)]\s+(.*)$/su', $chunk, $m) === 1) {
+            return [['step', [$m[1], $m[2]]]];
+        }
+
+        if (count($lines) >= 2 && array_filter($lines, static fn (string $l): bool => ! str_contains($l, '|')) === []) {
+            return [['table', $lines]];
+        }
+
+        return [['paragraph', [$chunk]]];
     }
 
     private static function paragraph(string $text): string
@@ -159,7 +213,7 @@ final class TextBlocks
 
     private static function lines(string $text): string
     {
-        return nl2br(self::links(self::e($text)), false);
+        return nl2br(self::strong(self::links(self::e($text))), false);
     }
 
     /** On escaped text: «[Titel](url)» and bare http(s) addresses as links; a trailing «.», «,», «)» stays outside. */
@@ -168,6 +222,12 @@ final class TextBlocks
         $done = preg_replace_callback('/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/u', static fn (array $m): string => '<a href="' . $m[2] . '">' . $m[1] . '</a>', $escaped) ?? $escaped;
 
         return preg_replace_callback('/(?<!href=")(?<![">])\bhttps?:\/\/[^\s<]*[^\s<.,;:!?)]/u', static fn (array $m): string => '<a href="' . $m[0] . '">' . $m[0] . '</a>', $done) ?? $done;
+    }
+
+    /** On escaped text: «**fett**» as strong (ISA-WLAN 30.12.2026). */
+    private static function strong(string $escaped): string
+    {
+        return preg_replace('/\*\*(?=\S)(.+?)(?<=\S)\*\*/u', '<strong>$1</strong>', $escaped) ?? $escaped;
     }
 
     private static function e(string $text): string

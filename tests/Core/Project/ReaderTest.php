@@ -51,6 +51,16 @@ final class ReaderTest extends TestCase
         self::assertSame(['b555' => ['record' => 7, 'text' => 'Gut.', 'sum' => 'abc', 'images' => [11, 12]]], $texts);
     }
 
+    public function testTextsOfOneBlockFollowEachOther(): void
+    {
+        $texts = (new TextReader($this->structure()))->texts([7, 8], [
+            7 => [20 => ['555'], 21 => ['Erster.'], 22 => ['abc'], 23 => ['11']],
+            8 => [20 => ['555'], 21 => ['Zweiter.'], 22 => ['def'], 23 => ['12', '11']],
+        ]);
+
+        self::assertSame(['b555' => ['record' => 7, 'text' => "Erster.\n\nZweiter.", 'sum' => '', 'images' => [11, 12]]], $texts);
+    }
+
     public function testReleaseGateOffAnswersEvery(): void
     {
         self::assertNull(ReleaseGate::released([1, 2], [], false));
