@@ -39,7 +39,6 @@ return [
         'Projects' => 'Projekte',
         'Release revisions' => 'Revisionen freigeben',
         'Required' => 'Pflicht',
-        'Required sections are empty.' => 'Pflichtabschnitte sind leer.',
         'Required sections are empty: %s' => 'Pflichtabschnitte sind leer: %s',
         'Revision' => 'Revision',
         'Revisions' => 'Revisionen',

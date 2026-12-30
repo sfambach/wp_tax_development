@@ -31,15 +31,17 @@ final class DevelopmentAbility
                 $s       = Plugin::structure();
                 $service = new ProjectService($s, new ThemeTopicSource($s));
                 $texts   = $service->texts($project);
+                $missing = $service->outline($project)->missing(array_map(static fn (array $t): string => $t['text'], $texts), ProjectActions::openAfter($s, $project));
+                $absent  = array_map(static fn ($x): string => $x->key, $missing);
                 $out     = [];
 
                 foreach ($service->outline($project)->sections as $section) {
                     $text  = trim((string) ($texts[$section->key]['text'] ?? ''));
                     $out[] = ['key' => $section->key, 'heading' => $section->heading, 'level' => $section->level, 'form' => $section->form, 'required' => $section->required,
-                        'state' => $section->form === 'data' ? 'live' : ($text === '' ? ($section->required ? 'missing' : 'empty') : 'filled')];
+                        'state' => ! in_array($section->form, \TaxmodDevelopment\Core\Template\Outline::WRITTEN, true) ? 'live' : ($text !== '' ? 'filled' : (in_array($section->key, $absent, true) ? 'missing' : 'empty'))];
                 }
 
-                return ['project' => $project, 'title' => ProjectActions::title($s, $project), 'sections' => $out, 'missing' => $service->missing($project, ProjectActions::openAfter($s, $project)), 'topic_readable' => ThemeTopicSource::available()];
+                return ['project' => $project, 'title' => ProjectActions::title($s, $project), 'sections' => $out, 'missing' => array_map(static fn ($x): string => $x->heading, $missing), 'topic_readable' => ThemeTopicSource::available()];
             }),
             'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),
             'meta'                => ['public' => true, 'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true]],
