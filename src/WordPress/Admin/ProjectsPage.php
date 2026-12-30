@@ -108,12 +108,15 @@ final class ProjectsPage
         $name    = (string) (ModelDoor::shared()->firstValuesOf([$project], [$label])[$project][$label] ?? '#' . $project);
         $edit    = ($_GET['ansicht'] ?? '') === 'bearbeiten' && current_user_can(DevelopmentRights::DEVELOP);
         $rows    = [];
+        // One rule for the column, the button and the generator (Earth r73 30.12.2026): Outline::missing() with the concept phase.
+        $missing = $outline->missing(array_map(static fn (array $t): string => $t['text'], $texts), ProjectActions::openAfter($this->structure, $project));
+        $absent  = array_map(static fn ($s): string => $s->key, $missing);
 
         foreach ($outline->sections as $section) {
             $text   = $texts[$section->key] ?? null;
-            $filled = $section->form === 'data' || ($text !== null && trim($text['text']) !== '');
+            $filled = ! in_array($section->form, \TaxmodDevelopment\Core\Template\Outline::WRITTEN, true) || ($text !== null && trim($text['text']) !== '');
             $state  = match (true) {
-                ! $filled && $section->required => __('missing (required)', 'taxmod-development'),
+                in_array($section->key, $absent, true) => __('missing (required)', 'taxmod-development'),
                 ! $filled                       => __('empty (left out)', 'taxmod-development'),
                 $text !== null && $text['sum'] !== '' && $text['sum'] !== Checksum::of($text['text']) => __('changed since the post', 'taxmod-development'),
                 default                         => __('filled', 'taxmod-development'),
@@ -131,7 +134,7 @@ final class ProjectsPage
         $bar     = Bar::buttons([[
             ListPage::button(__('Edit', 'taxmod-development'), self::url(['projekt' => $project, 'ansicht' => 'bearbeiten']), icon: 'edit'),
             ListPage::button(__('Preview', 'taxmod-development'), add_query_arg(['action' => self::SHOW, 'projekt' => $project, '_wpnonce' => wp_create_nonce(self::SHOW . $project)], admin_url('admin-post.php')), attributes: ['target' => '_blank'], icon: 'visibility'),
-            $this->postButton(self::GENERATE, $project, __('Generate post', 'taxmod-development'), 'media-document', $missing === [] ? '' : __('Required sections are empty.', 'taxmod-development')),
+            $this->postButton(self::GENERATE, $project, __('Generate post', 'taxmod-development'), 'media-document', $missing === [] ? '' : sprintf(/* translators: %s: section headings */ __('Required sections are empty: %s', 'taxmod-development'), implode(', ', array_map(static fn ($s): string => $s->heading, $missing)))),
             $this->postButton(self::PREVIEW_POST, $project, __('Create preview post', 'taxmod-development'), 'megaphone'),
             $this->postButton(self::SUCCESSOR, $project, __('Create successor project', 'taxmod-development'), 'controls-forward'),
             ...$this->boardButtons($project),

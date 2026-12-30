@@ -10,7 +10,7 @@ namespace TaxmodDevelopment\Core\Template;
 final class Outline
 {
     /** The forms a person writes; the generator fills the others (gallery, sources, related, log, data) itself. */
-    private const WRITTEN = ['text', 'table', 'list'];
+    public const WRITTEN = ['text', 'table', 'list'];
 
     /** @param list<Section> $sections in their order */
     private function __construct(public readonly array $sections)
