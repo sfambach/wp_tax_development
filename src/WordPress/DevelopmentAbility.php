@@ -39,7 +39,7 @@ final class DevelopmentAbility
                         'state' => $section->form === 'data' ? 'live' : ($text === '' ? ($section->required ? 'missing' : 'empty') : 'filled')];
                 }
 
-                return ['project' => $project, 'title' => ProjectActions::title($s, $project), 'sections' => $out, 'missing' => $service->missing($project), 'topic_readable' => ThemeTopicSource::available()];
+                return ['project' => $project, 'title' => ProjectActions::title($s, $project), 'sections' => $out, 'missing' => $service->missing($project, ProjectActions::openAfter($s, $project)), 'topic_readable' => ThemeTopicSource::available()];
             }),
             'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),
             'meta'                => ['public' => true, 'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true]],
@@ -47,7 +47,7 @@ final class DevelopmentAbility
 
         wp_register_ability(self::GENERATE, [
             'label'               => __('Generate a project\'s post', 'taxmod-development'),
-            'description'         => 'Builds the post of a development project from its outline. dry_run (default true) answers the title, the required sections still empty and the length of the markup, writes nothing. dry_run=false creates the post as a draft and adds it to the project\'s field «Beiträge»; refused while a required section is empty. Way back: trash the draft.',
+            'description'         => 'Builds the post of a development project from its outline. dry_run (default true) answers the title, the required sections still empty and the length of the markup, writes nothing. dry_run=false creates the post as a draft and adds it to the project\'s field «Beiträge»; refused while a required section is empty (sections the generator fills itself never count; without a revision the sections after the revisions are not required yet). «links» are the draft\'s preview and editor, «source_links» the addresses in the sources block. Way back: trash the draft.',
             'category'            => 'taxmod',
             'input_schema'        => ['type' => 'object', 'properties' => ['project' => ['type' => 'integer', 'minimum' => 1], 'dry_run' => ['type' => 'boolean', 'default' => true]], 'required' => ['project'], 'additionalProperties' => false],
             'execute_callback'    => static fn (mixed $input = null): array|\WP_Error => self::guard(static function () use ($input): array {
@@ -56,7 +56,9 @@ final class DevelopmentAbility
                 $s       = Plugin::structure();
                 $result  = (new PostGenerator($s, new ProjectService($s, new ThemeTopicSource($s))))->generate($project, ProjectActions::title($s, $project), ProjectActions::data($s, $project), ($input['dry_run'] ?? true) !== false);
 
+                // «links» are the draft\'s preview and editor; «source_links» counts the addresses in the sources block (ISA-WLAN 30.12.).
                 return ['post' => $result['post'], 'dry_run' => $result['dry_run'], 'missing' => $result['missing'], 'title' => ProjectActions::title($s, $project), 'bytes' => strlen($result['content']),
+                    'source_links' => substr_count($result['content'], '{"url":'),
                     'links' => $result['post'] > 0 ? ['preview' => add_query_arg(['p' => $result['post'], 'preview' => 'true'], home_url('/')), 'edit' => admin_url('post.php?post=' . $result['post'] . '&action=edit')] : []];
             }),
             'permission_callback' => static fn (): bool => current_user_can(DevelopmentRights::DEVELOP),

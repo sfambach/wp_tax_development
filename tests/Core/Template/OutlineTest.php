@@ -38,6 +38,23 @@ final class OutlineTest extends TestCase
         self::assertTrue($outline->sections[0]->required);
     }
 
+    public function testGeneratedFormsAreNeverMissing(): void
+    {
+        $outline = Outline::compose([[new Section('sources', 'Quellen', form: 'sources', required: true), new Section('log', 'Logbuch', form: 'log', required: true),
+            new Section('gallery', 'Ansichten', form: 'gallery', required: true), new Section('related', 'Verwandt', form: 'related', required: true)]]);
+
+        self::assertSame([], $outline->missing([]));
+    }
+
+    public function testConceptLeavesSectionsAfterTheRevisionsOpen(): void
+    {
+        $outline = Outline::compose([[new Section('intro', 'Einleitung', required: true, position: 10), new Section('revisions', 'Revisionen', form: 'data', position: 50),
+            new Section('conclusion', 'Fazit', required: true, position: 80), new Section('license', 'Lizenz', required: true, position: 90)]]);
+
+        self::assertSame(['intro'], array_map(static fn (Section $s): string => $s->key, $outline->missing([], 'revisions')));
+        self::assertSame(['intro', 'conclusion', 'license'], array_map(static fn (Section $s): string => $s->key, $outline->missing([])));
+    }
+
     public function testMissingNamesEmptyRequiredSectionsButNotData(): void
     {
         $outline = Outline::compose([[

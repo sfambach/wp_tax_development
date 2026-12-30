@@ -9,6 +9,9 @@ namespace TaxmodDevelopment\Core\Template;
  */
 final class Outline
 {
+    /** The forms a person writes; the generator fills the others (gallery, sources, related, log, data) itself. */
+    private const WRITTEN = ['text', 'table', 'list'];
+
     /** @param list<Section> $sections in their order */
     private function __construct(public readonly array $sections)
     {
@@ -50,11 +53,18 @@ final class Outline
     }
 
     /**
-     * @param array<string, string> $content section key → text
-     * @return list<Section> the required sections without content
+     * @param array<string, string> $content   section key → text
+     * @param string                $openAfter a section key: the sections after it are not required yet (a board project
+     *                                         without a revision is still a concept, ISA-WLAN test 30.12.2026: «Fazit», «Lizenz»)
+     * @return list<Section> the required sections without content; a section the generator fills itself (gallery, sources,
+     *         related posts, logbook, data) is never missing (ISA-WLAN test 30.12.2026: «Quellen» and «Logbuch» blocked the post)
      */
-    public function missing(array $content): array
+    public function missing(array $content, string $openAfter = ''): array
     {
-        return array_values(array_filter($this->sections, static fn (Section $s): bool => $s->required && $s->form !== 'data' && trim((string) ($content[$s->key] ?? '')) === ''));
+        $keys  = array_map(static fn (Section $s): string => $s->key, $this->sections);
+        $until = $openAfter === '' ? false : array_search($openAfter, $keys, true);
+        $own   = $until === false ? $this->sections : array_slice($this->sections, 0, $until + 1);
+
+        return array_values(array_filter($own, static fn (Section $s): bool => $s->required && in_array($s->form, self::WRITTEN, true) && trim((string) ($content[$s->key] ?? '')) === ''));
     }
 }
