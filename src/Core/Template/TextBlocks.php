@@ -59,6 +59,9 @@ final class TextBlocks
                 continue;
             }
 
+            // A «###» line ends the chunk above it and starts its own, also without a blank line (code is split off before).
+            $part = (string) preg_replace('/^[ \t]*(#{3,4}[ \t]+\S.*)$/mu', "\n\$1\n", $part);
+
             foreach (preg_split('/\n[ \t]*\n/u', trim($part)) ?: [] as $chunk) {
                 $chunk = trim($chunk, "\n");
 
@@ -68,7 +71,7 @@ final class TextBlocks
 
                 $lines = explode("\n", $chunk);
 
-                // A sub-heading on the chunk's first line; the rest of the chunk is read on its own.
+                // A sub-heading is the chunk's first line; the rest of the chunk is read on its own.
                 if (preg_match('/^(#{3,4})\s+(\S.*)$/u', trim($lines[0]), $h) === 1) {
                     $out[] = ['heading', [(string) strlen($h[1]), trim($h[2])]];
                     array_shift($lines);

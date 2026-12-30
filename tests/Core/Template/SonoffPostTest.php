@@ -39,7 +39,7 @@ final class SonoffPostTest extends TestCase
             'intro'      => ['text' => "Die SONOFF Zigbee Bridge Pro ist ein kleines Gateway.\n\nIch habe Tasmota aufgespielt.", 'images' => []],
             'b147326'    => ['text' => 'Gehäuse, Typenschild und Platine von oben und unten.', 'images' => [24691, 24686]],
             'facts'      => ['text' => "- Modell ZBBridge-P\n- Versorgung 5 V / 1 A über Micro-USB (nicht USB-C!)", 'images' => []],
-            'open'       => ['text' => "### Gehäuse öffnen\nFüße abziehen.\n\n#### Anschluss\n\nAnschluss an den Adapter:\n3V3 → 3,3 V\nGND → GND", 'images' => [24700]],
+            'open'       => ['text' => "### Gehäuse öffnen\nFüße abziehen.\n#### Anschluss\n\nAnschluss an den Adapter:\n3V3 → 3,3 V\nGND → GND", 'images' => [24700]],
             'flash'      => ['text' => "1. Bootmodus prüfen.\n\n2. Original sichern:\n```\nesptool --port /dev/ttyUSB0 -b 921600 read-flash 0 0x400000 original.bin\n```\n\n3. Tasmota schreiben.", 'images' => []],
             'ha'         => ['text' => "- Zigbee2MQTT: Port tcp://<IP-der-Bridge>:8888\n- mit TCPStart 8888,<IP-von-HA> nur Home Assistant zulassen\n\nMehr unter https://tasmota.github.io/docs/Zigbee/.", 'images' => []],
             'conclusion' => ['text' => "Punkt|Bewertung\nAufwand|ein Abend\nEmpfehlung|ja", 'images' => []],
@@ -130,6 +130,15 @@ final class SonoffPostTest extends TestCase
         self::assertStringContainsString("<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">Gehäuse öffnen</h3>", $this->html);
         self::assertStringContainsString('<p>Füße abziehen.</p>', $this->html);
         self::assertStringContainsString('<h4 class="wp-block-heading">Anschluss</h4>', $this->html);
+        self::assertStringNotContainsString('####', $this->html);
+    }
+
+    public function testHashLinesInCodeStayCode(): void
+    {
+        $html = \TaxmodDevelopment\Core\Template\TextBlocks::of("Skript:\n```\n### no heading\n```");
+
+        self::assertStringContainsString('<code>### no heading</code>', $html);
+        self::assertStringNotContainsString('wp:heading', $html);
     }
 
     public function testRelatedPosts(): void
