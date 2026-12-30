@@ -204,7 +204,7 @@ final class TextBlocks
             return '';
         }
 
-        $cells = static fn (array $row, string $tag): string => implode('', array_map(static fn (string $c): string => "<{$tag}>" . self::e($c) . "</{$tag}>", $row));
+        $cells = static fn (array $row, string $tag): string => implode('', array_map(static fn (string $c): string => "<{$tag}>" . self::strong(self::links(self::e($c))) . "</{$tag}>", $row));
         $head  = '<thead><tr>' . $cells(array_shift($rows), 'th') . '</tr></thead>';
         $body  = $rows === [] ? '' : '<tbody>' . implode('', array_map(static fn (array $r): string => '<tr>' . $cells($r, 'td') . '</tr>', $rows)) . '</tbody>';
 

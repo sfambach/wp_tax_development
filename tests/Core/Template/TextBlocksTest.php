@@ -26,6 +26,14 @@ final class TextBlocksTest extends TestCase
         self::assertStringContainsString('<th>Karte</th>', $html);
     }
 
+    public function testBoldAndLinksInTableCells(): void
+    {
+        $html = TextBlocks::of("| Karte | Quelle |\n|---|---|\n| **PicoGUS** | [Repo](https://github.com/polpo/picogus) |");
+
+        self::assertStringContainsString('<td><strong>PicoGUS</strong></td>', $html);
+        self::assertStringContainsString('<td><a href="https://github.com/polpo/picogus">Repo</a></td>', $html);
+    }
+
     public function testBoldInAParagraphAndStarsAlone(): void
     {
         self::assertStringContainsString('<p>Das ist <strong>wichtig</strong>, 2 * 3 = 6.</p>', TextBlocks::of('Das ist **wichtig**, 2 * 3 = 6.'));
