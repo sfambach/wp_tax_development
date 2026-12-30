@@ -10,6 +10,7 @@ namespace TaxmodDevelopment\Core\Template;
  * - every line «- », «* » or «• » is a list;
  * - a chunk that starts «1. » is one step of a numbered list, the following numbered chunks joining it;
  * - two or more lines that all carry «|» are a table, the first line its head («|---|» lines left out);
+ * - a line «### Titel» (or «####») is a sub-heading of the section, level 3 (4) (ISA-WLAN test 30.12.2026);
  * - anything else is a paragraph, its single line breaks kept.
  *
  * Everything is escaped: the text is never markup. Outside code, «[Titel](https://…)» and a bare https address become links,
@@ -34,10 +35,11 @@ final class TextBlocks
             $out  .= self::steps($steps, $start);
             $steps = [];
             $out  .= match ($kind) {
-                'code'  => self::code($chunk[0]),
-                'list'  => self::listBlock($chunk),
-                'table' => self::table($chunk),
-                default => self::paragraph($chunk[0]),
+                'code'    => self::code($chunk[0]),
+                'list'    => self::listBlock($chunk),
+                'table'   => self::table($chunk),
+                'heading' => self::heading((int) $chunk[0], $chunk[1]),
+                default   => self::paragraph($chunk[0]),
             };
         }
 
@@ -66,6 +68,19 @@ final class TextBlocks
 
                 $lines = explode("\n", $chunk);
 
+                // A sub-heading on the chunk's first line; the rest of the chunk is read on its own.
+                if (preg_match('/^(#{3,4})\s+(\S.*)$/u', trim($lines[0]), $h) === 1) {
+                    $out[] = ['heading', [(string) strlen($h[1]), trim($h[2])]];
+                    array_shift($lines);
+                    $chunk = trim(implode("\n", $lines), "\n");
+
+                    if (trim($chunk) === '') {
+                        continue;
+                    }
+
+                    $lines = explode("\n", $chunk);
+                }
+
                 if (array_filter($lines, static fn (string $l): bool => preg_match('/^\s*[-*•]\s+\S/u', $l) !== 1) === []) {
                     $out[] = ['list', array_map(static fn (string $l): string => trim((string) preg_replace('/^\s*[-*•]\s+/u', '', $l)), $lines)];
                 } elseif (preg_match('/^\s*(\d+)[.)]\s+(.*)$/su', $chunk, $m) === 1) {
@@ -84,6 +99,11 @@ final class TextBlocks
     private static function paragraph(string $text): string
     {
         return "<!-- wp:paragraph -->\n<p>" . self::lines($text) . "</p>\n<!-- /wp:paragraph -->\n";
+    }
+
+    private static function heading(int $level, string $text): string
+    {
+        return '<!-- wp:heading ' . json_encode(['level' => $level]) . " -->\n<h{$level} class=\"wp-block-heading\">" . self::e($text) . "</h{$level}>\n<!-- /wp:heading -->\n";
     }
 
     private static function code(string $code): string
