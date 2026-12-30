@@ -124,7 +124,6 @@ final class ProjectsPage
             $rows[] = [esc_html($section->heading), esc_html($section->form), esc_html($section->required ? __('yes', 'taxmod-development') : ''), esc_html($state)];
         }
 
-        $missing = $outline->missing(array_map(static fn (array $t): string => $t['text'], $texts), ProjectActions::openAfter($this->structure, $project));
         // The manufacturing's part of the project: its page (boxes, orders) and its revisions; the revision pages stay there.
         $parts   = apply_filters('taxmod_mf_project_parts', null, $project);
         // Stefan 28.12.2026 («im Projekt selbst sagen, das möchte ich jetzt fertigen»): «Fertigen» chooses the revision in the
