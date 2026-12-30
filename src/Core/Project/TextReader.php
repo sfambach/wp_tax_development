@@ -4,7 +4,10 @@ namespace TaxmodDevelopment\Core\Project;
 
 use TaxmodDevelopment\Core\Structure;
 
-/** The project's «Abschnittstexte», keyed like the sections they fill (by building block). */
+/**
+ * The project's «Abschnittstexte», keyed like the sections they fill (by building block). Several texts of one building
+ * block follow each other in the project's order (ISA-WLAN test 30.12.2026: «Konzept» had four, only the last came out).
+ */
 final class TextReader
 {
     public function __construct(private readonly Structure $structure)
@@ -32,11 +35,20 @@ final class TextReader
                 continue;
             }
 
-            $out['b' . $id] = [
+            $own = [
                 'record' => $record,
                 'text'   => $text === null ? '' : (string) ($row[$text][0] ?? ''),
                 'sum'    => $sum === null ? '' : (string) ($row[$sum][0] ?? ''),
                 'images' => $images === null ? [] : Media::ids($row[$images] ?? []),
+            ];
+            $was = $out['b' . $id] ?? null;
+
+            // The first text keeps the record; the checksum of joined texts is no single record's, so «changed» is not judged.
+            $out['b' . $id] = $was === null ? $own : [
+                'record' => $was['record'],
+                'text'   => trim(trim($was['text']) . "\n\n" . trim($own['text'])),
+                'sum'    => '',
+                'images' => array_values(array_unique([...$was['images'], ...$own['images']])),
             ];
         }
 
