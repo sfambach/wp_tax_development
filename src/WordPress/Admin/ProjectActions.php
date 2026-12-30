@@ -400,6 +400,31 @@ final class ProjectActions
     }
 
     /**
+     * The key of the revisions section while the project has no revision yet (a concept, ISA-WLAN test 30.12.2026): the
+     * sections after it are not required then. Empty otherwise.
+     */
+    public static function openAfter(Structure $s, int $project): string
+    {
+        $door     = ModelDoor::shared();
+        $sections = array_values(array_filter((new ProjectService($s, new ThemeTopicSource($s)))->outline($project)->sections, static fn ($x): bool => $x->form === 'data'));
+        $blocks   = array_values(array_filter(array_map(static fn ($x): int => str_starts_with($x->key, 'b') ? (int) substr($x->key, 1) : 0, $sections)));
+        $source   = (int) $s->id('dev_block_source');
+        $sources  = $blocks === [] ? [] : $door->firstValuesOf($blocks, [$source]);
+
+        foreach ($sections as $section) {
+            $block = str_starts_with($section->key, 'b') ? (int) substr($section->key, 1) : 0;
+
+            if ($s->sourceOf(($v = (int) ($sources[$block][$source] ?? 0)) > 0 ? $v : null) === 'revision') {
+                $markup = [];
+
+                return self::revisions($s, $project, $markup, static fn (int $id): string => '') === [] ? $section->key : '';
+            }
+        }
+
+        return '';
+    }
+
+    /**
      * The project's revisions, newest first, each with its record block under `revision:<id>`.
      *
      * @param array<string, string> $markup

@@ -76,13 +76,14 @@ final class ProjectService
     /**
      * The required sections still empty — «Beitrag erzeugen» waits for them.
      *
+     * @param string $openAfter see Outline::missing()
      * @return list<string> their headings
      */
-    public function missing(int $project): array
+    public function missing(int $project, string $openAfter = ''): array
     {
         $texts = array_map(static fn (array $t): string => $t['text'], $this->texts($project));
 
-        return array_map(static fn ($s): string => $s->heading, $this->outline($project)->missing($texts));
+        return array_map(static fn ($s): string => $s->heading, $this->outline($project)->missing($texts, $openAfter));
     }
 
     /** @return array<int, array<int, list<string>>> */

@@ -30,7 +30,9 @@ final class PostGenerator
      */
     public function generate(int $project, string $title, array $data = ['markup' => [], 'revisions' => [], 'key' => ''], bool $dryRun = true): array
     {
-        $missing = $this->projects->missing($project);
+        // A board project without a revision is a concept: what comes after the revisions is not required yet.
+        $key     = (string) ($data['key'] ?? '');
+        $missing = $this->projects->missing($project, $key !== '' && ($data['revisions'] ?? []) === [] ? $key : '');
         $content = $this->projects->markup($project, $data['markup'], $data['revisions'], $data['key'], $data['facts'] ?? []);
 
         if ($dryRun || $missing !== []) {
