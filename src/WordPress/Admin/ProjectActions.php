@@ -445,11 +445,13 @@ final class ProjectActions
         $label  = (int) $s->id('label');
         $values = $revs === [] ? [] : $door->valuesOf($revs);
         $names  = $revs === [] ? [] : $door->firstValuesOf($revs, [$label]);
+        // Stefan 01.01.2027: a revision is named once, with its number — as Fertigung names it (taxmod_mf_revision_names).
+        $named  = $revs === [] ? null : apply_filters('taxmod_mf_revision_names', null, $revs);
         $out    = [];
 
         foreach ($revs as $rev) {
             $markup['revision:' . $rev] = $record($rev);
-            $out[] = new \TaxmodDevelopment\Core\Template\Revision($rev, (string) ($names[$rev][$label] ?? '#' . $rev), in_array((string) ($values[$rev][$flag][0] ?? ''), ['1', 'true'], true));
+            $out[] = new \TaxmodDevelopment\Core\Template\Revision($rev, (string) (is_array($named) && isset($named[$rev]) ? $named[$rev] : ($names[$rev][$label] ?? '#' . $rev)), in_array((string) ($values[$rev][$flag][0] ?? ''), ['1', 'true'], true));
         }
 
         return $out;
