@@ -18,6 +18,7 @@ return [
         'Development' => 'Entwicklung',
         'Development project' => 'Entwicklungsprojekt',
         'Edit' => 'Bearbeiten',
+        'To the project' => 'Zum Projekt',
         'Form' => 'Form',
         'Generate a project\'s post' => 'Beitrag eines Projekts erzeugen',
         'Generate post' => 'Beitrag erzeugen',
