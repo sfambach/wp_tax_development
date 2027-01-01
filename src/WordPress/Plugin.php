@@ -43,6 +43,7 @@ final class Plugin
 
         if (is_admin() && str_ends_with((string) ($_SERVER['SCRIPT_NAME'] ?? ''), 'admin-post.php')) {
             Admin\ProjectActions::boot();
+            Admin\ReleaseActions::boot();
         }
     }
 

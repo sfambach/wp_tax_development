@@ -67,5 +67,10 @@ return [
         'Tick at least one project.' => 'Bitte mindestens ein Projekt markieren.',
         '%d draft made:' => '%d Entwurf erzeugt:' . "\0" . '%d Entwürfe erzeugt:',
         'Left out (open the project for the reason):' => 'Ausgelassen (Grund im Projekt):',
+        'Release' => 'Freigeben',
+        'Take back the release' => 'Freigabe zurücknehmen',
+        'Set by «Release»' => 'Gesetzt mit «Freigeben»',
+        'Released' => 'Freigegeben',
+        'no' => 'nein',
     ],
 ];
