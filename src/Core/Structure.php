@@ -40,7 +40,7 @@ final class Structure
      */
     public const OPTIONAL_NODES  = ['device_connection', 'device_slot', 'device_memory_slot', 'device_onboard', 'source_entry'];
     public const OPTIONAL_FIELDS = ['connection_interface', 'connection_count', 'slot_bus', 'slot_count', 'memory_kind', 'memory_count', 'onboard_function', 'onboard_chip',
-        'source_website', 'source_note', 'project_sources', 'dev_project_links', 'assembled_revision', 'bare_board_revision'];
+        'source_website', 'source_note', 'project_sources', 'dev_project_links', 'assembled_revision', 'bare_board_revision', 'revision_version'];
 
     /** The choices of «Art» of a section (and «Form» of a building block) → the renderer's form. */
     public const FORMS = [
