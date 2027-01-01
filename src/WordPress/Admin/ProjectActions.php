@@ -39,6 +39,7 @@ final class ProjectActions
         add_action('admin_post_' . ProjectsPage::TO_BOARD, ListPage::acting([self::class, 'toBoard']));
         add_action('admin_post_' . ProjectsPage::TO_BOARD_UNDO, ListPage::acting([self::class, 'toBoardUndo']));
         add_action('admin_post_' . ProjectList::CREATE, ListPage::acting([self::class, 'create']));
+        add_action('admin_post_' . ProjectList::BULK, ListPage::acting([self::class, 'bulk']));
     }
 
     /** «+ Neues Projekt»: the project with its name and type in one act, then its page opens to be filled in. */
@@ -69,6 +70,50 @@ final class ProjectActions
         return $project > 0 ? ProjectsPage::url(['projekt' => $project, 'ansicht' => 'bearbeiten']) : ProjectsPage::url();
     }
 
+    /**
+     * The bulk bar of «Projekte» (Stefan 01.01.2027): «Beitrag erzeugen» or «Preview anlegen» for each ticked project, as its page
+     * does; a project that cannot (empty required sections, no description or picture) stays and is named, the others go on.
+     */
+    public static function bulk(): string
+    {
+        $back = wp_validate_redirect(esc_url_raw(wp_unslash((string) ($_POST['zurueck'] ?? ''))), ProjectsPage::url());
+        $back = remove_query_arg([ProjectList::DONE, ProjectList::LEFT], $back);
+        $act  = sanitize_key(wp_unslash((string) ($_POST['bulk'] ?? '')));
+
+        if (! ListPage::mayAct(ProjectList::bulkActions(), $act)) {
+            ListPage::fail(__('You may not do this.', 'taxmod-development'), $back);
+        }
+
+        ListPage::nonce(ProjectList::BULK);
+        $projects = array_values(array_unique(array_filter(array_map('absint', (array) wp_unslash($_POST['selected'] ?? [])))));
+
+        if ($projects === []) {
+            ListPage::fail(__('Tick at least one project.', 'taxmod-development'), $back);
+        }
+
+        $s    = Plugin::structure();
+        $done = [];
+        $left = [];
+
+        foreach ($projects as $project) {
+            try {
+                $post = $act === ProjectList::BULK_GENERATE
+                    ? self::generator($s)->generate($project, self::title($s, $project), self::data($s, $project), false)['post']
+                    : self::previewOf($s, $project);
+            } catch (\RuntimeException) {
+                $post = 0;
+            }
+
+            if ($post > 0) {
+                $done[] = (int) $post;
+            } else {
+                $left[] = $project;
+            }
+        }
+
+        return add_query_arg(array_filter([ProjectList::DONE => implode(',', $done), ProjectList::LEFT => implode(',', $left)]), $back);
+    }
+
     public static function generate(): string
     {
         $project = self::project(ProjectsPage::GENERATE);
@@ -85,18 +130,24 @@ final class ProjectActions
     public static function previewPost(): string
     {
         $project = self::project(ProjectsPage::PREVIEW_POST);
-        $s       = Plugin::structure();
-        $desc    = (int) $s->id('description');
-        $images  = (int) $s->id('images');
-        $row     = ModelDoor::shared()->valuesOf([$project])[$project] ?? [];
-        $image   = Media::id((string) ($row[$images][0] ?? ''));
-        $post    = self::generator($s)->preview($project, self::name($s, $project), (string) ($row[$desc][0] ?? ''), $image, false);
+        $post    = self::previewOf(Plugin::structure(), $project);
 
         if ($post === 0) {
             throw new \RuntimeException(__('A preview post needs a description and a picture.', 'taxmod-development'));
         }
 
         return add_query_arg(['post' => $post, 'action' => 'edit'], admin_url('post.php'));
+    }
+
+    /** The preview post of a project from its description and first picture; 0 without them. */
+    private static function previewOf(Structure $s, int $project): int
+    {
+        $desc   = (int) $s->id('description');
+        $images = (int) $s->id('images');
+        $row    = ModelDoor::shared()->valuesOf([$project])[$project] ?? [];
+        $image  = Media::id((string) ($row[$images][0] ?? ''));
+
+        return self::generator($s)->preview($project, self::name($s, $project), (string) ($row[$desc][0] ?? ''), $image, false);
     }
 
     /** The post's markup with every data block after its source. */
