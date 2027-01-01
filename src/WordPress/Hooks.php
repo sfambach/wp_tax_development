@@ -21,6 +21,8 @@ final class Hooks
     {
         add_filter(self::RELEASED_FILTER, [self::class, 'released'], 10, 2);
         add_action('transition_post_status', [self::class, 'published'], 10, 3);
+        // Stefan 01.01.2027: «Freigegeben» is set by a button on the revision's page, the fields are only shown (D-1334).
+        Admin\ReleaseActions::hook();
         // Stefan 26.12.2026 (one project page): the manufacturing opens a project here once the model is ready.
         add_filter('taxmod_dev_project_url', static fn (mixed $given, mixed $project): mixed => is_string($given) && $given !== '' ? $given
             : (Plugin::structure()->isComplete() && current_user_can(DevelopmentRights::DEVELOP) ? Admin\ProjectsPage::url(['projekt' => (int) $project]) : $given), 10, 2);

@@ -39,7 +39,7 @@ final class ReleaseService
             $out[] = ['revision' => $revision, 'label' => (string) (is_array($named) && isset($named[$revision]) ? $named[$revision] : ($names[$revision][$label] ?? '#' . $revision)), 'released' => $done];
 
             if (! $done) {
-                $changes[] = ['op' => 'set_values', 'record' => (string) $revision, 'values' => [(string) $flag => '1', (string) $when => current_time('Y-m-d')]];
+                $changes[] = ['op' => 'set_values', 'record' => (string) $revision, 'values' => [(string) $flag => '1', (string) $when => current_time('Y-m-d H:i')]];
             }
         }
 
@@ -54,6 +54,23 @@ final class ReleaseService
         }
 
         return ['revisions' => $out, 'act' => $act, 'switch' => (bool) get_option(Hooks::RELEASE_ACTIVE_OPTION, false)];
+    }
+
+    /**
+     * The way back of «Freigeben» (D-1611, Stefan 01.01.2027): the tick and its date go, in one act; orders and purchases already
+     * made stay, only new ones are refused again.
+     *
+     * @param list<int> $revisions
+     */
+    public function withdraw(array $revisions): int
+    {
+        $door    = $this->door ?? ModelDoor::shared();
+        $flag    = (int) $this->structure->id('dev_revision_released');
+        $when    = (int) $this->structure->id('dev_revision_released_at');
+        $changes = array_map(static fn (int $r): array => ['op' => 'set_values', 'record' => (string) $r, 'values' => [(string) $flag => '', (string) $when => '']],
+            array_values(array_filter(array_map('intval', $revisions))));
+
+        return $changes === [] ? 0 : (int) (($door->write($changes))['act'] ?? 0);
     }
 
     /** Way back of the transition: the switch off, the filter answers «every» again; the act is taken back with undo_act. */
