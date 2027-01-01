@@ -70,5 +70,7 @@ return [
         'Release' => 'Freigeben',
         'Take back the release' => 'Freigabe zurücknehmen',
         'Set by «Release»' => 'Gesetzt mit «Freigeben»',
+        'Released' => 'Freigegeben',
+        'no' => 'nein',
     ],
 ];

@@ -22,6 +22,8 @@ final class ReleaseActions
     public static function hook(): void
     {
         add_filter('taxmod_claimed_fields', [self::class, 'claimedFields'], 10, 3);
+        // Stefan 2027-01-01: the release with its date and button stands in the revision's head (Fertigung asks).
+        add_filter('taxmod_mf_revision_head', [self::class, 'headFacts'], 10, 2);
     }
 
     public static function boot(): void
@@ -47,6 +49,36 @@ final class ReleaseActions
         $url      = current_user_can(DevelopmentRights::DEVELOP) ? self::url($action, $recordId) : '';
 
         return ReleaseClaim::claims($flag, $when, $released, $url, __('Release', 'taxmod-development'), __('Take back the release', 'taxmod-development'), __('Set by «Release»', 'taxmod-development')) + $claims;
+    }
+
+    /**
+     * «Freigegeben: ja · 01.01.2027 20:45 [Freigabe zurücknehmen]» or «nein [Freigeben]» for the revision's head.
+     *
+     * @return list<array{0: string, 1: string, 2: int}>
+     */
+    public static function headFacts(mixed $facts, mixed $revision = 0): array
+    {
+        $facts     = is_array($facts) ? $facts : [];
+        $revision  = (int) $revision;
+        $structure = Plugin::structure();
+
+        if ($revision <= 0 || ! $structure->isComplete()) {
+            return $facts;
+        }
+
+        $flag     = (int) $structure->id('dev_revision_released');
+        $when     = (int) $structure->id('dev_revision_released_at');
+        $row      = ModelDoor::shared()->valuesOf([$revision])[$revision] ?? [];
+        $released = ReleaseClaim::isReleased($row[$flag][0] ?? '');
+        $date     = $released ? ReleaseClaim::shownDate((string) ($row[$when][0] ?? '')) : '';
+        $button   = ! current_user_can(DevelopmentRights::DEVELOP) ? ''
+            : ' ' . ($released
+                ? ListPage::button(__('Take back the release', 'taxmod-development'), self::url(self::WITHDRAW, $revision), icon: ListPage::ICON_UNDO)
+                : ListPage::button(__('Release', 'taxmod-development'), self::url(self::RELEASE, $revision), icon: 'yes'));
+
+        $facts[] = [__('Released', 'taxmod-development'), esc_html($released ? __('yes', 'taxmod-development') : __('no', 'taxmod-development')) . ($date === '' ? '' : ' · ' . esc_html($date)) . $button, $flag];
+
+        return $facts;
     }
 
     public static function url(string $action, int $revision): string

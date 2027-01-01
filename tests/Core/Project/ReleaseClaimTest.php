@@ -11,8 +11,8 @@ final class ReleaseClaimTest extends TestCase
     {
         $claims = ReleaseClaim::claims(10, 11, false, 'https://x/release', 'Freigeben', 'Freigabe zurücknehmen', 'nur Anzeige');
 
-        self::assertSame(['label' => 'Freigeben', 'url' => 'https://x/release'], $claims[10]);
-        self::assertSame(['label' => 'nur Anzeige', 'url' => ''], $claims[11]);
+        self::assertSame(['label' => 'Freigeben', 'url' => 'https://x/release', 'head' => true], $claims[10]);
+        self::assertSame(['label' => 'nur Anzeige', 'url' => '', 'head' => true], $claims[11]);
     }
 
     public function testReleasedOffersTheWayBack(): void
@@ -31,6 +31,14 @@ final class ReleaseClaimTest extends TestCase
     public function testMissingRolesClaimNothing(): void
     {
         self::assertSame([], ReleaseClaim::claims(0, 0, false, 'u', 'a', 'b', 'c'));
+    }
+
+    public function testShownDate(): void
+    {
+        self::assertSame('01.01.2027 20:45', ReleaseClaim::shownDate('2027-01-01 20:45'));
+        self::assertSame('01.01.2027 20:45', ReleaseClaim::shownDate('2027-01-01T20:45:00'));
+        self::assertSame('27.12.2026', ReleaseClaim::shownDate('2026-12-27'));
+        self::assertSame('', ReleaseClaim::shownDate(''));
     }
 
     public function testStoredTick(): void

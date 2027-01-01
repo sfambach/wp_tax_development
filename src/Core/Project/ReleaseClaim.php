@@ -18,15 +18,28 @@ final class ReleaseClaim
         $out = [];
 
         if ($flag > 0) {
-            $out[$flag] = ['label' => $released ? $withdraw : $release, 'url' => $act];
+            // 'head': the revision's head shows it (Stefan 2027-01-01 «in den gesamten Kopf integrieren»), the form leaves it out.
+            $out[$flag] = ['label' => $released ? $withdraw : $release, 'url' => $act, 'head' => true];
         }
 
         if ($when > 0) {
             // A label without an address: read-only, no button (the modeller's rule for claims).
-            $out[$when] = ['label' => $shown, 'url' => ''];
+            $out[$when] = ['label' => $shown, 'url' => '', 'head' => true];
         }
 
         return $out;
+    }
+
+    /** «01.01.2027 20:45» from «2027-01-01 20:45», «01.01.2027» from a date alone; '' when nothing is stored. */
+    public static function shownDate(string $stored): string
+    {
+        $stored = trim($stored);
+
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/', $stored, $m)) {
+            return $stored;
+        }
+
+        return $m[3] . '.' . $m[2] . '.' . $m[1] . (($m[4] ?? '') === '' ? '' : ' ' . $m[4]);
     }
 
     /** The stored tick as a yes: «1» or «true». */
