@@ -13,6 +13,7 @@ use Taxmod\WordPress\Admin\Table;
 use Taxmod\WordPress\ModelDoor;
 use TaxmodDevelopment\Core\Structure;
 use TaxmodDevelopment\WordPress\DevelopmentRights;
+use TaxmodDevelopment\WordPress\Plugin;
 
 /**
  * «Projekte»: every project in the shared list (Stefan 28.12.2026: one menu point, the standard of every list) — the bar with «+»
@@ -32,6 +33,28 @@ final class ProjectList
     public const TYPE_ARG = 'art';
 
     public const CREATE = 'taxmod_dev_create';
+
+    /** Stefan 01.01.2027 («bei Projekte fehlt die Mehrfachaktion»): the bar's route; the choice travels as «bulk». */
+    public const BULK = 'taxmod_dev_projects_bulk';
+
+    public const BULK_GENERATE = 'generate';
+
+    public const BULK_PREVIEW = 'preview';
+
+    /**
+     * The choices of the bulk bar — the project page's «Beitrag erzeugen» and «Preview anlegen» for the ticked projects.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function bulkActions(): array
+    {
+        return [
+            self::BULK_GENERATE => [__('Generate post', 'taxmod-development'), DevelopmentRights::DEVELOP,
+                __('Each ticked project gets its post as a draft; an untouched draft of it is replaced. Projects with empty required sections stay and are named.', 'taxmod-development')],
+            self::BULK_PREVIEW  => [__('Create preview post', 'taxmod-development'), DevelopmentRights::DEVELOP,
+                __('Each ticked project with a description and a picture gets a preview post as a draft. The others stay and are named.', 'taxmod-development')],
+        ];
+    }
 
     public function __construct(private readonly Structure $structure)
     {
@@ -115,9 +138,12 @@ final class ProjectList
         $buttons = $this->createDialog($types) . ($made === null ? '' : (string) $made['create']) . ListPage::filterToggle() . ListPage::columnMenu(self::LIST_ID, $view, $url());
 
         return [
-            'tiles' => $this->tiles($types, $tally, count($records), $url),
-            'count' => $paged['total'],
-            'bar'   => Bar::list($count, $filters, $search, false, $buttons, $paged['pages']),
+            'tiles'  => $this->tiles($types, $tally, count($records), $url),
+            'count'  => $paged['total'],
+            'notice' => self::bulkNotice(),
+            // Stefan 01.01.2027: the ticks of the rows serve the bulk bar; the page's buttons stand in the same row (D-1526).
+            'bar'    => Bar::bulk(self::BULK_FORM, self::BULK, self::bulkActions(), $count, '<div class="alignleft actions taxmod-list-buttons">' . $buttons . '</div>' . $filters, false, [], $search, $paged['pages'], self::BULK)
+                . '<input type="hidden" form="' . esc_attr(self::BULK_FORM) . '" name="zurueck" value="' . esc_attr($url()) . '">',
             'table' => Table::list(ListPage::heads($view, $url), $body, ListPage::filterRow(self::SEARCH_FORM, $view), $paged['complete'], '10.5em'),
         ];
     }
@@ -151,6 +177,41 @@ final class ProjectList
         }
 
         return $tiles;
+    }
+
+    /** The query arguments the bulk act comes back with: the posts made, the projects left out. */
+    public const DONE = 'beitraege';
+
+    public const LEFT = 'ohne';
+
+    /** What the bulk act did: the posts made, each linked to its editor, and the projects it left out with the reason; '' without one. */
+    public static function bulkNotice(): string
+    {
+        // phpcs:disable WordPress.Security.NonceVerification -- read-only message
+        $ids  = static fn (string $key): array => array_values(array_filter(array_map('absint', explode(',', sanitize_text_field(wp_unslash((string) ($_GET[$key] ?? '')))))));
+        $done = $ids(self::DONE);
+        $left = $ids(self::LEFT);
+        // phpcs:enable
+
+        if ($done === [] && $left === []) {
+            return '';
+        }
+
+        $parts = [];
+
+        if ($done !== []) {
+            $links   = array_map(static fn (int $post): string => Link::to(add_query_arg(['post' => $post, 'action' => 'edit'], admin_url('post.php')), get_the_title($post) !== '' ? get_the_title($post) : '#' . $post), $done);
+            $parts[] = esc_html(sprintf(/* translators: %d: number of posts */ _n('%d draft made:', '%d drafts made:', count($done), 'taxmod-development'), count($done))) . ' ' . implode(', ', $links) . '.';
+        }
+
+        if ($left !== []) {
+            $label   = (int) Plugin::structure()->id('label');
+            $names   = ModelDoor::shared()->firstValuesOf($left, [$label]);
+            $links   = array_map(static fn (int $p): string => Link::to(ProjectsPage::url(['projekt' => $p]), (string) ($names[$p][$label] ?? '#' . $p)), $left);
+            $parts[] = esc_html__('Left out (open the project for the reason):', 'taxmod-development') . ' ' . implode(', ', $links) . '.';
+        }
+
+        return '<div class="notice ' . ($left === [] ? 'notice-success' : 'notice-warning') . '"><p>' . implode(' ', $parts) . '</p></div>';
     }
 
     /** The project types by id → name, by name. @return array<int, string> */

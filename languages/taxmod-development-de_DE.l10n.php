@@ -62,5 +62,10 @@ return [
         'filled' => 'gefüllt',
         'missing (required)' => 'fehlt (Pflicht)',
         'yes' => 'ja',
+        'Each ticked project gets its post as a draft; an untouched draft of it is replaced. Projects with empty required sections stay and are named.' => 'Jedes markierte Projekt bekommt seinen Beitrag als Entwurf; ein unberührter Entwurf wird ersetzt. Projekte mit leeren Pflichtabschnitten bleiben und werden genannt.',
+        'Each ticked project with a description and a picture gets a preview post as a draft. The others stay and are named.' => 'Jedes markierte Projekt mit Beschreibung und Bild bekommt einen Preview-Beitrag als Entwurf. Die anderen bleiben und werden genannt.',
+        'Tick at least one project.' => 'Bitte mindestens ein Projekt markieren.',
+        '%d draft made:' => '%d Entwurf erzeugt:' . "\0" . '%d Entwürfe erzeugt:',
+        'Left out (open the project for the reason):' => 'Ausgelassen (Grund im Projekt):',
     ],
 ];
