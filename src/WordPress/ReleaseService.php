@@ -29,12 +29,14 @@ final class ReleaseService
         $revisions = $transition ? $this->inUse() : array_values(array_filter(array_map('intval', $revisions)));
         $values   = $revisions === [] ? [] : $door->valuesOf($revisions);
         $names    = $revisions === [] ? [] : $door->firstValuesOf($revisions, [$label]);
+        // Stefan 01.01.2027: a revision is named once, with its number — as Fertigung names it (taxmod_mf_revision_names).
+        $named    = $revisions === [] || ! function_exists('apply_filters') ? null : apply_filters('taxmod_mf_revision_names', null, $revisions);
         $out      = [];
         $changes  = [];
 
         foreach ($revisions as $revision) {
             $done  = in_array((string) ($values[$revision][$flag][0] ?? ''), ['1', 'true'], true);
-            $out[] = ['revision' => $revision, 'label' => (string) ($names[$revision][$label] ?? '#' . $revision), 'released' => $done];
+            $out[] = ['revision' => $revision, 'label' => (string) (is_array($named) && isset($named[$revision]) ? $named[$revision] : ($names[$revision][$label] ?? '#' . $revision)), 'released' => $done];
 
             if (! $done) {
                 $changes[] = ['op' => 'set_values', 'record' => (string) $revision, 'values' => [(string) $flag => '1', (string) $when => current_time('Y-m-d')]];
