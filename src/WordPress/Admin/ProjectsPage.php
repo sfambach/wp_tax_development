@@ -155,7 +155,10 @@ final class ProjectsPage
         return Screen::record(__('Project', 'taxmod-development'), [
             'kind'    => __('Project', 'taxmod-development'),
             'name'    => $name,
-            'back'    => self::url(),
+            // Stefan 01.01.2027 «bei Bearbeiten … kommt er in die Gesamtübersicht, anstatt in das bearbeitete Projekt»: from the edit
+            // view the way back is the project, only from the project itself the overview.
+            'back'      => $edit ? self::url(['projekt' => $project]) : self::url(),
+            'backLabel' => $edit ? __('To the project', 'taxmod-development') : '',
             'head'    => ['record' => $project],
             'bar'     => $bar,
             'details' => $details,
