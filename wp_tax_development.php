@@ -3,7 +3,7 @@
 /**
  * Plugin Name:       Taxmod Development
  * Description:       Development for the Taxonomy Modeller: projects with their type, steps, test plans and texts, and the post generated from a project.
- * Version: 0.0.16
+ * Version: 0.0.17
  * Requires at least: 6.6
  * Requires PHP:      8.2
  * Author:            Stefan Fambach (SteFam), Claude (Anthropic AI)
@@ -20,7 +20,7 @@ if (! defined('ABSPATH')) {
 
 add_action('plugins_loaded', static fn () => load_plugin_textdomain('taxmod-development', false, dirname(plugin_basename(__FILE__)) . '/languages'), 0);
 
-define('TAXMOD_DEVELOPMENT_VERSION', '0.0.16');
+define('TAXMOD_DEVELOPMENT_VERSION', '0.0.17');
 
 $taxmodDevelopmentAutoloader = __DIR__ . '/vendor/autoload.php';
 
